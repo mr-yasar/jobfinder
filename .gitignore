@@ -1,0 +1,11 @@
+node_modules/
+npm-debug.log
+.env
+.DS_Store
+nul
+dist/
+build/
+coverage/
+/.idea/
+/.vscode/
+/*.lognode_modules

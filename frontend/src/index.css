@@ -1,0 +1,68 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  body { background: #FAFAF8; color: #1B1F23; margin: 0; line-height: 1.5; }
+  *:focus-visible { outline: 2px solid #0F6B66; outline-offset: 2px; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  ::selection { background: rgba(15,107,102,0.15); }
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.btn-primary {
+  background: #0F6B66;
+  color: white;
+  padding: 10px 22px;
+  border-radius: 6px;
+  border: none;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: 'Inter', system-ui, sans-serif;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: -0.01em;
+}
+.btn-primary:hover { background: #0A5450; }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+a { color: inherit; }
+
+input, textarea, select, button { outline: none; }
+input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 2px solid #0F6B66;
+  outline-offset: 2px;
+}
+
+input, textarea, select {
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+input:focus, textarea:focus, select:focus {
+  border-color: #0F6B66;
+  box-shadow: 0 0 0 3px rgba(15,107,102,0.08);
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #9CA3AF; }
+
+@media (max-width: 768px) {
+  .app-layout { flex-direction: column; }
+  .app-sidebar { width: 100% !important; height: auto !important; position: relative !important; flex-direction: row !important; overflow-x: auto !important; }
+  .app-sidebar nav { display: flex !important; padding: 8px !important; gap: 4px !important; }
+  .app-sidebar nav a { white-space: nowrap !important; }
+  .app-main { margin-left: 0 !important; padding: 16px !important; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr) !important; }
+  .jobs-grid { grid-template-columns: 1fr !important; }
+  .dashboard-grid { grid-template-columns: 1fr !important; }
+  .tracker-grid { grid-template-columns: 1fr !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
