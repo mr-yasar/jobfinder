@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { C, font, css } from '../lib/theme'
 import { apiFetch } from '../lib/api'
-import { calcFit } from '../lib/scoring'
 import FitDial from '../components/FitDial'
 import AutocompleteInput from '../components/AutocompleteInput'
 import { SkeletonDashboard } from '../components/Skeleton'
@@ -78,7 +77,8 @@ function JobVirtualList({ filtered, expandedJob, setExpandedJob, bookmarks, book
 }
 
 function JobRow({ job, expandedJob, setExpandedJob, bookmarks, bookmarking, toggleBookmark, savingJob, saveToTracker }) {
-  const label = dl(job.fit.score)
+  const fit = job.fit || { score: 0, matched: [], missing: [], total: 0 }
+  const label = dl(fit.score)
   const tier = job.company_tier === 'super_dream' ? { bg: '#DBEAFE', fg: '#2563EB' } : job.company_tier === 'dream' ? { bg: '#FEF3C7', fg: '#D97706' } : { bg: '#F1F5F9', fg: '#64748B' }
   const tierLabel = job.tier_label || 'Elite'
   const isExpanded = expandedJob === job.id
@@ -97,7 +97,7 @@ function JobRow({ job, expandedJob, setExpandedJob, bookmarks, bookmarking, togg
             {isBookmarked ? '★' : '☆'}
           </button>
         </div>
-        <div><FitDial score={job.fit.score} size={42} showDisclaimer={false} showLabel={false} variant="default" /></div>
+        <div><FitDial score={fit.score} size={42} showDisclaimer={false} showLabel={false} variant="default" /></div>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 12, fontWeight: 600, color: '#0F172A', ...css.truncate }}>
             {job.url ? <a href={job.url} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} style={{ color: '#0F172A', textDecoration: 'none', transition: 'color 150ms' }}
@@ -115,9 +115,9 @@ function JobRow({ job, expandedJob, setExpandedJob, bookmarks, bookmarking, togg
           {job.salary_min > 0 ? `${job.salary_min}–${job.salary_max} LPA` : '—'}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
-          {job.fit.matched.slice(0, 2).map(sk => <span key={sk} style={css.skillMatched}>{sk}</span>)}
-          {job.fit.missing.slice(0, 2).map(sk => <span key={sk} style={css.skillMissing}>{sk}</span>)}
-          {job.fit.total === 0 && <span style={{ fontSize: 9, color: '#94A3B8', fontStyle: 'italic' }}>no skills</span>}
+          {fit.matched.slice(0, 2).map(sk => <span key={sk} style={css.skillMatched}>{sk}</span>)}
+          {fit.missing.slice(0, 2).map(sk => <span key={sk} style={css.skillMissing}>{sk}</span>)}
+          {fit.total === 0 && <span style={{ fontSize: 9, color: '#94A3B8', fontStyle: 'italic' }}>no skills</span>}
         </div>
         <div>
           <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 6px', borderRadius: 3, background: tier.bg, color: tier.fg, letterSpacing: '0.03em' }}>{tierLabel}</span>
@@ -128,22 +128,22 @@ function JobRow({ job, expandedJob, setExpandedJob, bookmarks, bookmarking, togg
         <div style={{ padding: '14px 16px 14px 88px', background: '#F8FAFC', borderBottom: '1px solid #F1F5F9', animation: 'fadeIn 200ms ease-out' }}>
           {job.description && <div style={{ fontSize: 12, color: '#64748B', lineHeight: 1.6, marginBottom: 10, maxHeight: 80, overflow: 'hidden' }}>{job.description.substring(0, 300)}...</div>}
           <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
-            {job.fit.total > 0 && (
+            {fit.total > 0 && (
               <div>
-                <div style={{ fontSize: 10, fontWeight: 700, color: '#94A3B8', marginBottom: 4 }}>SKILL MATCH: {Math.round((job.fit.matched.length / Math.max(job.fit.total, 1)) * 100)}%</div>
+                <div style={{ fontSize: 10, fontWeight: 700, color: '#94A3B8', marginBottom: 4 }}>SKILL MATCH: {Math.round((fit.matched.length / Math.max(fit.total, 1)) * 100)}%</div>
                 <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                  {job.fit.matched.map(sk => <span key={sk} style={{ fontSize: 10, padding: '2px 6px', borderRadius: 3, background: '#ECFDF5', color: '#059669', fontFamily: font.mono }}>✓ {sk}</span>)}
-                  {job.fit.missing.map(sk => <span key={sk} style={{ fontSize: 10, padding: '2px 6px', borderRadius: 3, background: '#FEF2F2', color: '#DC2626', fontFamily: font.mono }}>✗ {sk}</span>)}
+                  {fit.matched.map(sk => <span key={sk} style={{ fontSize: 10, padding: '2px 6px', borderRadius: 3, background: '#ECFDF5', color: '#059669', fontFamily: font.mono }}>✓ {sk}</span>)}
+                  {fit.missing.map(sk => <span key={sk} style={{ fontSize: 10, padding: '2px 6px', borderRadius: 3, background: '#FEF2F2', color: '#DC2626', fontFamily: font.mono }}>✗ {sk}</span>)}
                 </div>
                 <div style={{ marginTop: 8, padding: '8px 12px', borderRadius: 4, background: label.bg + '10', borderLeft: `3px solid ${label.bg}` }}>
                   <div style={{ fontSize: 10, fontWeight: 700, color: label.bg, marginBottom: 2 }}>
-                    {job.fit.score >= 75 ? 'WHY APPLY' : job.fit.score >= 55 ? 'WHY IMPROVE FIRST' : job.fit.score >= 35 ? 'WHY CONSIDER' : 'WHY LOW PRIORITY'}
+                    {fit.score >= 75 ? 'WHY APPLY' : fit.score >= 55 ? 'WHY IMPROVE FIRST' : fit.score >= 35 ? 'WHY CONSIDER' : 'WHY LOW PRIORITY'}
                   </div>
                   <div style={{ fontSize: 11, color: '#64748B' }}>
-                    {job.fit.score >= 75 && `Strong match — you have ${job.fit.matched.length} of ${job.fit.total} required skills. ${job.salary_min > 0 ? `Salary range ${job.salary_min}-${job.salary_max} LPA.` : ''}`}
-                    {job.fit.score >= 55 && job.fit.score < 75 && `Good foundation with ${job.fit.matched.length}/${job.fit.total} skills matched. Focus on: ${job.fit.missing.slice(0, 2).join(', ')}.`}
-                    {job.fit.score >= 35 && job.fit.score < 55 && `Partial match — you have ${job.fit.matched.length}/${job.fit.total} skills. Missing key skills: ${job.fit.missing.slice(0, 3).join(', ')}.`}
-                    {job.fit.score < 35 && `Low overlap — only ${job.fit.matched.length}/${job.fit.total} skills matched. Consider building more experience first.`}
+                    {fit.score >= 75 && `Strong match — you have ${fit.matched.length} of ${fit.total} required skills. ${job.salary_min > 0 ? `Salary range ${job.salary_min}-${job.salary_max} LPA.` : ''}`}
+                    {fit.score >= 55 && fit.score < 75 && `Good foundation with ${fit.matched.length}/${fit.total} skills matched. Focus on: ${fit.missing.slice(0, 2).join(', ')}.`}
+                    {fit.score >= 35 && fit.score < 55 && `Partial match — you have ${fit.matched.length}/${fit.total} skills. Missing key skills: ${fit.missing.slice(0, 3).join(', ')}.`}
+                    {fit.score < 35 && `Low overlap — only ${fit.matched.length}/${fit.total} skills matched. Consider building more experience first.`}
                   </div>
                 </div>
               </div>
@@ -182,16 +182,23 @@ export default function Jobs({ user }) {
   const [bookmarking, setBookmarking] = useState(null)
 
   useEffect(() => {
-    Promise.all([
-      apiFetch(`/api/profile`).catch(() => null),
-      apiFetch('/api/jobs?limit=150').catch(() => []),
-      apiFetch('/api/bookmarks').catch(() => []),
-    ]).then(([p, j, bm]) => {
-      setProfile(p && p.id ? p : null)
-      setJobs(Array.isArray(j) ? j : [])
-      if (Array.isArray(bm)) setBookmarks(new Set(bm.map(b => b.job_id)))
-      setLoading(false)
-    })
+    async function load() {
+      try {
+        const [p, j, bm] = await Promise.all([
+          apiFetch('/api/profile').catch(err => { console.error('Profile fetch error:', err); return null }),
+          apiFetch('/api/jobs?limit=150').catch(err => { console.error('Jobs fetch error:', err); return [] }),
+          apiFetch('/api/bookmarks').catch(err => { console.error('Bookmarks fetch error:', err); return [] }),
+        ])
+        setProfile(p && p.id ? p : null)
+        setJobs(Array.isArray(j) ? j : [])
+        if (Array.isArray(bm)) setBookmarks(new Set(bm.map(b => b.job_id)))
+      } catch (err) {
+        console.error('Jobs load error:', err)
+      } finally {
+        setLoading(false)
+      }
+    }
+    load()
   }, [])
 
   const filtered = jobs.filter(j => {
@@ -220,8 +227,7 @@ export default function Jobs({ user }) {
       return j.title?.toLowerCase().includes(s) || j.company?.toLowerCase().includes(s) || j.location?.toLowerCase().includes(s) || (j.required_skills || []).some(sk => sk.toLowerCase().includes(s))
     }
     return true
-  }).map(j => ({ ...j, fit: calcFit(j, profile) }))
-    .sort((a, b) => sortBy === 'score' ? b.fit.score - a.fit.score : (a.title || '').localeCompare(b.title || ''))
+  }).sort((a, b) => sortBy === 'score' ? (b.fit?.score ?? 0) - (a.fit?.score ?? 0) : (a.title || '').localeCompare(b.title || ''))
 
   const searchSuggestions = useMemo(() => {
     const titles = [...new Set(jobs.map(j => j.title).filter(Boolean))]
@@ -233,22 +239,26 @@ export default function Jobs({ user }) {
 
   const saveToTracker = async (job) => {
     setSavingJob(job.id)
-    await apiFetch('/api/applications', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        job_id: job.source_id || String(job.id),
-        job_title: job.title,
-        company: job.company,
-        location: job.location,
-        url: job.url,
-        status: 'saved',
-        salary_min: job.salary_min,
-        salary_max: job.salary_max,
-        salary_currency: job.salary_currency || 'LPA',
-        required_skills: job.required_skills || [],
-      }),
-    }).catch(() => {})
+    try {
+      await apiFetch('/api/applications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          job_id: job.source_id || String(job.id),
+          job_title: job.title,
+          company: job.company,
+          location: job.location,
+          url: job.url,
+          status: 'saved',
+          salary_min: job.salary_min,
+          salary_max: job.salary_max,
+          salary_currency: job.salary_currency || 'LPA',
+          required_skills: job.required_skills || [],
+        }),
+      })
+    } catch (err) {
+      console.error('Save to tracker error:', err)
+    }
     setSavingJob(null)
   }
 
@@ -257,14 +267,21 @@ export default function Jobs({ user }) {
     setBookmarking(job.id)
     const isBookmarked = bookmarks.has(jobId)
     if (isBookmarked) {
-      await apiFetch(`/api/bookmarks/${encodeURIComponent(jobId)}`, { method: 'DELETE' }).catch(() => {})
+      try {
+        await apiFetch(`/api/bookmarks/${encodeURIComponent(jobId)}`, { method: 'DELETE' })
+      } catch (err) {
+        console.error('Remove bookmark error:', err)
+      }
       setBookmarks(prev => { const n = new Set(prev); n.delete(jobId); return n })
     } else {
-      await apiFetch('/api/bookmarks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ job_id: jobId, job_title: job.title, company: job.company, location: job.location, url: job.url, salary_min: job.salary_min, salary_max: job.salary_max, salary_currency: job.salary_currency, required_skills: job.required_skills, source: job.source }),
-      }).catch(() => {})
+      try {
+        await apiFetch('/api/bookmarks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ job_id: jobId, job_title: job.title, company: job.company, location: job.location, url: job.url, salary_min: job.salary_min, salary_max: job.salary_max, salary_currency: job.salary_currency, required_skills: job.required_skills, source: job.source }),
+      }) } catch (err) {
+        console.error('Add bookmark error:', err)
+      }
       setBookmarks(prev => new Set([...prev, jobId]))
     }
     setBookmarking(null)
@@ -278,7 +295,7 @@ export default function Jobs({ user }) {
     <div className="page-enter">
       <div style={css.pageHeader}>
         <h1 style={css.pageTitle}>Job Board</h1>
-        <p style={css.pageSubtitle}>{filtered.length} jobs matched · {scored.filter(j => j.fit.score >= 75).length} strong fits</p>
+        <p style={css.pageSubtitle}>{filtered.length} jobs matched · {filtered.filter(j => j.fit.score >= 75).length} strong fits</p>
       </div>
 
       {/* Filters Row 1 */}

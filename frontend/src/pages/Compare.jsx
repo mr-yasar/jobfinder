@@ -10,31 +10,29 @@ export default function Compare({ user }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    Promise.all([
-      apiFetch(`/api/profile`).catch(() => null),
-      apiFetch('/api/jobs?limit=150').catch(() => []),
-    ]).then(([p, j]) => {
-      setProfile(p && p.id ? p : null)
-      setJobs(Array.isArray(j) ? j : [])
-      setLoading(false)
-    })
+    async function load() {
+      try {
+        const [p, j] = await Promise.all([
+          apiFetch('/api/profile'),
+          apiFetch('/api/jobs?limit=150'),
+        ])
+        setProfile(p && p.id ? p : null)
+        setJobs(Array.isArray(j) ? j : [])
+      } catch (err) {
+        console.error('Compare load error:', err)
+      } finally {
+        setLoading(false)
+      }
+    }
+    load()
   }, [])
-
-  const calcFit = (job) => {
-    if (!profile) return { score: 0, matched: [], missing: (job.required_skills || []).slice(0, 4), total: (job.required_skills || []).length }
-    const uS = (profile.skills || []).map(s => s.toLowerCase())
-    const jS = (job.required_skills || []).map(s => s.toLowerCase())
-    const matched = []; const missing = []
-    jS.forEach(s => { (uS.some(u => u.includes(s) || s.includes(u)) ? matched : missing).push(s) })
-    return { score: jS.length > 0 ? Math.round((matched.length / jS.length) * 100) : 50, matched, missing, total: jS.length }
-  }
 
   const toggleSelect = (job) => {
     setSelected(prev => {
       const exists = prev.find(j => j.id === job.id)
       if (exists) return prev.filter(j => j.id !== job.id)
       if (prev.length >= 3) return prev
-      return [...prev, { ...job, fit: calcFit(job) }]
+      return [...prev, job]
     })
   }
 
@@ -51,7 +49,7 @@ export default function Compare({ user }) {
     </div>
   )
 
-  const scoredJobs = jobs.map(j => ({ ...j, fit: calcFit(j) })).sort((a, b) => b.fit.score - a.fit.score)
+  const scoredJobs = [...jobs].sort((a, b) => (b.fit?.score ?? 0) - (a.fit?.score ?? 0))
 
   return (
     <div>

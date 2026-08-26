@@ -17,10 +17,15 @@ export default function SignIn() {
   const [resetLoading, setResetLoading] = useState(false)
 
   useEffect(() => {
-    fetch('/api/auth/demo-status')
-      .then(r => r.json())
-      .then(d => setDemoEnabled(d.enabled === true))
-      .catch(() => {})
+    async function checkDemo() {
+      try {
+        const d = await (await fetch('/api/auth/demo-status')).json()
+        setDemoEnabled(d.enabled === true)
+      } catch (err) {
+        console.error('Demo status error:', err)
+      }
+    }
+    checkDemo()
   }, [])
 
   const handleSubmit = async (e) => {
@@ -77,7 +82,7 @@ export default function SignIn() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
       })
-      const data = await res.json().catch(() => ({}))
+      const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Failed to send reset email')
       setResetSent(true)
     } catch (err) {

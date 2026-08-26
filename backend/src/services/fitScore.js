@@ -213,6 +213,9 @@ export function calculateFitScore(job, profile) {
     factors,
     weights: WEIGHTS,
     disclaimer: 'Estimate only — not a guarantee of fit or outcome.',
+    matched: (factors.required_skills.matched || []).map(m => m.skill),
+    missing: factors.required_skills.missing || [],
+    total: factors.required_skills.total || 0,
   }
 }
 

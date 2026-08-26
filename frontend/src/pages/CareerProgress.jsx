@@ -7,9 +7,17 @@ export default function CareerProgress() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    apiFetch('/api/career/progress')
-      .then(data => { setProgress(data); setLoading(false) })
-      .catch(() => setLoading(false))
+    async function load() {
+      try {
+        const data = await apiFetch('/api/career/progress')
+        setProgress(data)
+        setLoading(false)
+      } catch (err) {
+        console.error('Career progress error:', err)
+        setLoading(false)
+      }
+    }
+    load()
   }, [])
 
   if (loading) {

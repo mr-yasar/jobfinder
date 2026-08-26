@@ -32,7 +32,16 @@ export default function DailyPlan({ user }) {
   const [planError, setPlanError] = useState('')
 
   useEffect(() => {
-    apiFetch(`/api/profile`).then(d => setHasProfile(!!d && !!d.id)).catch(() => setHasProfile(false))
+    async function load() {
+      try {
+        const d = await apiFetch('/api/profile')
+        setHasProfile(!!d && !!d.id)
+      } catch (err) {
+        console.error('DailyPlan profile error:', err)
+        setHasProfile(false)
+      }
+    }
+    load()
   }, [])
 
   const gen = async () => {

@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { C, font, css } from '../lib/theme'
 import { apiFetch } from '../lib/api'
-import { calcFit } from '../lib/scoring'
 import FitDial from '../components/FitDial'
 import { SkeletonDashboard } from '../components/Skeleton'
 
@@ -285,8 +284,12 @@ export default function Dashboard({ user }) {
         }
         localStorage.setItem('jobfit_last_visit', now.toString())
 
-        // Take a score snapshot in background
-        apiFetch('/api/scores/snapshot', { method: 'POST' }).catch(() => {})
+        // Take a score snapshot in background - error handled silently in production
+        try {
+          await apiFetch('/api/scores/snapshot', { method: 'POST' })
+        } catch (err) {
+          console.error('Dashboard snapshot error:', err)
+        }
       } catch (err) {
         console.error('Dashboard load error:', err)
       } finally {
@@ -297,7 +300,7 @@ export default function Dashboard({ user }) {
     return () => { cancelled = true }
   }, [])
 
-  const scored = jobs.map(j => ({ ...j, fit: calcFit(j, profile) })).sort((a, b) => b.fit.score - a.fit.score)
+  const scored = [...jobs].sort((a, b) => (b.fit?.score ?? 0) - (a.fit?.score ?? 0))
   const tnJobs = scored.filter(j => classifyJob(j) === 'tamilnadu').slice(0, 10)
   const indiaJobs = scored.filter(j => classifyJob(j) === 'india').slice(0, 10)
   const remoteJobs = scored.filter(j => classifyJob(j) === 'remote').slice(0, 10)

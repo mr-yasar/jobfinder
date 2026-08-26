@@ -30,11 +30,15 @@ export default function KanbanTracker() {
 
   const moveApp = async (appId, newStatus) => {
     setApps(prev => prev.map(a => a.id === appId ? { ...a, status: newStatus } : a))
-    await apiFetch(`/api/applications/${appId}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: newStatus }),
-    }).catch(() => loadApps())
+    try {
+      await apiFetch(`/api/applications/${appId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus }),
+      })
+    } catch (err) {
+      console.error('Move app error:', err)
+    }
   }
 
   const handleDragStart = (e, app) => {
@@ -54,7 +58,11 @@ export default function KanbanTracker() {
 
   const deleteApp = async (appId) => {
     setApps(prev => prev.filter(a => a.id !== appId))
-    await apiFetch(`/api/applications/${appId}`, { method: 'DELETE' }).catch(() => loadApps())
+    try {
+      await apiFetch(`/api/applications/${appId}`, { method: 'DELETE' })
+    } catch (err) {
+      console.error('Delete app error:', err)
+    }
   }
 
   if (loading) return <div style={{ padding: 40, textAlign: 'center', color: '#64748B' }}>Loading tracker...</div>

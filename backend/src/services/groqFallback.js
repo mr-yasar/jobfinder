@@ -70,6 +70,30 @@ async function generateWithGroq(prompt, systemInstruction, options = {}) {
     }
   }
 
+  // Mistral fallback
+  const mistralKey = process.env.MISTRAL_API_KEY
+  if (mistralKey) {
+    try {
+      const fullPrompt = systemInstruction ? `${systemInstruction}\n\n${prompt}` : prompt
+      const r = await fetch('https://api.mistral.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${mistralKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: 'mistral-large-latest', messages: [{ role: 'user', content: fullPrompt }], temperature: 0.2, max_tokens: 2000 }),
+      })
+      const data = await r.json()
+      if (data.error) {
+        console.error('Mistral API error:', data.error.message || data.error)
+      }
+      let content = data.choices?.[0]?.message?.content || ''
+      if (content) {
+        content = content.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim()
+        return content
+      }
+    } catch (err) {
+      console.error('Mistral fetch error:', err.message)
+    }
+  }
+
   return ''
 }
 

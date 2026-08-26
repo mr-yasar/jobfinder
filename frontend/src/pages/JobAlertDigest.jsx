@@ -7,9 +7,17 @@ export default function JobAlertDigest() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    apiFetch('/api/alerts/digest')
-      .then(data => { setDigest(data); setLoading(false) })
-      .catch(() => setLoading(false))
+    async function load() {
+      try {
+        const data = await apiFetch('/api/alerts/digest')
+        setDigest(data)
+        setLoading(false)
+      } catch (err) {
+        console.error('Job alert digest error:', err)
+        setLoading(false)
+      }
+    }
+    load()
   }, [])
 
   if (loading) {
