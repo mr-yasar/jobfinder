@@ -32,13 +32,15 @@ export default function aiRoutes(app, { supabase, rateLimit, requireAuth }) {
     } catch (err) { console.error('Career assistant error:', err); res.status(500).json({ error: 'Failed to generate response' }) }
   })
 
-  app.post('/api/ats/score', rateLimit(60000, 10), requireAuth, async (req, res) => {
+app.post('/api/ats/score', rateLimit(60000, 10), requireAuth, async (req, res) => {
     try {
       const { resume_text, jd_text } = req.body
       if (!resume_text || typeof resume_text !== 'string') return res.status(400).json({ error: 'resume_text required' })
       if (!jd_text || typeof jd_text !== 'string') return res.status(400).json({ error: 'jd_text required' })
-      if (resume_text.length > 15000 || jd_text.length > 10000) return res.status(400).json({ error: 'Text too long' })
-      res.json(calculateATSScore(resume_text, jd_text))
+      if (resume_text.length > 15000) return res.status(400).json({ error: 'Resume text too long (max 15,000 characters)' })
+      if (jd_text.length > 10000) return res.status(400).json({ error: 'Job description too long (max 10,000 characters)' })
+      const result = calculateATSScore(resume_text, jd_text)
+      res.json(result)
     } catch (err) { console.error('ATS score error:', err); res.status(500).json({ error: 'Failed to calculate ATS score' }) }
   })
 
@@ -110,7 +112,7 @@ export default function aiRoutes(app, { supabase, rateLimit, requireAuth }) {
   app.get('/api/career/progress', rateLimit(60000, 10), requireAuth, async (req, res) => {
     try {
       const { data: profile } = await supabase.from('profiles').select('*').eq('user_id', req.user.id).single()
-      const { data: scoreHistory } = await supabase.from('score_history').select('*').eq('user_id', req.user.id).order('created_at', { ascending: true })
+      const { data: scoreHistory } = await supabase.from('score_history').select('*').eq('user_id', req.user.id).order('recorded_at', { ascending: true })
       const { data: apps } = await supabase.from('applications').select('*').eq('user_id', req.user.id)
       res.json(await generateCareerProgress({ profile, scoreHistory: scoreHistory || [], applications: apps || [], skillGaps: [] }))
     } catch (err) { console.error('Career progress error:', err); res.status(500).json({ error: 'Failed to generate progress' }) }
@@ -197,7 +199,7 @@ export default function aiRoutes(app, { supabase, rateLimit, requireAuth }) {
     try {
       const { data: profile } = await supabase.from('profiles').select('*').eq('user_id', req.user.id).single()
       const { data: apps } = await supabase.from('applications').select('*').eq('user_id', req.user.id)
-      const { data: scoreHistory } = await supabase.from('score_history').select('*').eq('user_id', req.user.id).order('created_at', { ascending: true })
+      const { data: scoreHistory } = await supabase.from('score_history').select('*').eq('user_id', req.user.id).order('recorded_at', { ascending: true })
       res.json(await generateWeeklyReport({ applications: apps || [], scoreHistory: scoreHistory || [], profile }))
     } catch (err) { console.error('Weekly report error:', err); res.status(500).json({ error: 'Failed to generate report' }) }
   })

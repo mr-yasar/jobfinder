@@ -39,6 +39,8 @@ export default function resumeRoutes(app, { supabase, rateLimit, requireAuth }) 
     try {
       const { resumeText, role } = req.body
       if (!resumeText) return res.status(400).json({ error: 'resumeText required' })
+      if (typeof resumeText !== 'string') return res.status(400).json({ error: 'resumeText must be a string' })
+      if (resumeText.length > 15000) return res.status(400).json({ error: 'Resume text too long (max 15,000 characters)' })
       const result = await roastResume({ resumeText, role })
       res.json(result)
     } catch (err) { console.error('Resume roast error:', err); res.status(500).json({ error: 'Failed to roast resume' }) }

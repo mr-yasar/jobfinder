@@ -13,6 +13,11 @@ create table if not exists profiles (
   experience_level text,
   location text,
   work_mode text default 'No preference',
+  education text,
+  projects text[],
+  certifications text[],
+  github text,
+  portfolio text,
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );
@@ -30,6 +35,12 @@ create table if not exists jobs (
   required_skills text[] default '{}',
   min_experience integer default 2,
   work_mode text default 'No preference',
+  preferred_skills text[] default '{}',
+  company_tier text default 'other',
+  tier_label text default 'Elite',
+  salary_min numeric default 0,
+  salary_max numeric default 0,
+  salary_currency text default 'LPA',
   last_verified_at timestamptz,
   created_at timestamptz default now(),
   updated_at timestamptz default now(),
@@ -40,7 +51,14 @@ create table if not exists jobs (
 create table if not exists applications (
   id uuid default uuid_generate_v4() primary key,
   user_id uuid references auth.users(id) on delete cascade not null,
-  job_id uuid references jobs(id) on delete set null,
+  job_id text,
+  job_title text,
+  company text,
+  location text,
+  salary_min numeric default 0,
+  salary_max numeric default 0,
+  salary_currency text default 'LPA',
+  required_skills text[] default '{}',
   status text default 'saved',
   notes text,
   applied_at timestamptz,
@@ -96,12 +114,26 @@ create policy "Users can delete own applications"
   on applications for delete
   using (auth.uid() = user_id);
 
--- Indexes
-create index if not exists idx_jobs_source on jobs(source);
-create index if not exists idx_jobs_company on jobs(company);
-create index if not exists idx_profiles_user on profiles(user_id);
-create index if not exists idx_applications_user on applications(user_id);
-create index if not exists idx_applications_status on applications(status);
+-- Migration: Add missing columns to existing tables (run once in Supabase SQL Editor)
+-- These use IF NOT EXISTS syntax safely (no-op if column already exists)
+alter table profiles add column if not exists education text;
+alter table profiles add column if not exists projects text[];
+alter table profiles add column if not exists certifications text[];
+alter table profiles add column if not exists github text;
+alter table profiles add column if not exists portfolio text;
+alter table jobs add column if not exists preferred_skills text[];
+alter table jobs add column if not exists company_tier text default 'other';
+alter table jobs add column if not exists tier_label text default 'Elite';
+alter table jobs add column if not exists salary_min numeric default 0;
+alter table jobs add column if not exists salary_max numeric default 0;
+alter table jobs add column if not exists salary_currency text default 'LPA';
+alter table applications add column if not exists job_title text;
+alter table applications add column if not exists company text;
+alter table applications add column if not exists location text;
+alter table applications add column if not exists salary_min numeric default 0;
+alter table applications add column if not exists salary_max numeric default 0;
+alter table applications add column if not exists salary_currency text default 'LPA';
+alter table applications add column if not exists required_skills text[];
 
 -- Bookmarks table (lightweight save, separate from tracker)
 create table if not exists bookmarks (

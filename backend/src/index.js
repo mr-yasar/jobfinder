@@ -21,7 +21,7 @@ const PORT = process.env.PORT || 3001
 app.set('trust proxy', 1)
 
 app.use(helmet({ contentSecurityPolicy: false }))
-app.use(cors({ origin: process.env.CORS_ORIGIN || '*', credentials: true }))
+app.use(cors({ origin: process.env.CORS_ORIGIN || 'localhost:5173', credentials: true }))
 app.use(express.json({ limit: '1mb' }))
 
 // Request logger (dev only)
@@ -132,9 +132,15 @@ app.listen(PORT, '0.0.0.0', () => {
   // Initial sync on startup - batch upsert
   fetchAllJobs()
     .then(async (jobs) => {
+      // Validate jobs data
+      const validJobs = jobs.filter(j => j && j.source_id && j.title)
+      if (validJobs.length === 0) {
+        console.warn('No valid jobs found during initial sync')
+        return
+      }
       const BATCH_SIZE = 50
       let synced = 0
-      const dedupedJobs = [...new Map(jobs.map(j => [`${j.source_id}:${j.source}`, j])).values()]
+      const dedupedJobs = [...new Map(validJobs.map(j => [`${j.source_id}:${j.source}`, j])).values()]
       for (let i = 0; i < dedupedJobs.length; i += BATCH_SIZE) {
         const batch = dedupedJobs.slice(i, i + BATCH_SIZE).map(job => ({
           source_id: job.source_id, source: job.source, title: job.title,

@@ -97,14 +97,23 @@ export default function applicationRoutes(app, { supabase, rateLimit, requireAut
   app.delete('/api/account', rateLimit(60000, 3), requireAuth, async (req, res) => {
     try {
       const user_id = req.user.id
+      // Delete applications
       await supabase.from('applications').delete().eq('user_id', user_id)
+      // Delete profiles
       await supabase.from('profiles').delete().eq('user_id', user_id)
+      // Delete bookmarks
+      await supabase.from('bookmarks').delete().eq('user_id', user_id)
+      // Delete score history
+      await supabase.from('score_history').delete().eq('user_id', user_id)
+      // Delete Supabase Auth user
+      const { error: authError } = await supabase.auth.admin.deleteUser(user_id)
+      if (authError) throw authError
       cacheInvalidate(`readiness:${user_id}`)
       cacheInvalidate(`opportunity:${user_id}`)
       cacheInvalidate(`skillGaps:${user_id}`)
       cacheInvalidate(`actions:${user_id}`)
       cacheInvalidate(`apps:${user_id}`)
-      res.json({ ok: true, message: 'All your data has been deleted.' })
+      res.json({ ok: true, message: 'All your data and account has been deleted.' })
     } catch (e) { res.status(500).json({ error: 'Internal server error' }) }
   })
 }
