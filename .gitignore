@@ -1,11 +1,6 @@
 node_modules/
-npm-debug.log
 .env
-.DS_Store
-nul
+.env.local
 dist/
-build/
-coverage/
-/.idea/
-/.vscode/
-/*.lognode_modules
+*.log
+.DS_Store

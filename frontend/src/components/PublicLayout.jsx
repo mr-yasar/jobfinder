@@ -50,7 +50,7 @@ export default function PublicLayout({ children }) {
       <footer style={{ borderTop: `1px solid ${C.border}`, padding: '28px 0', background: '#FAFAF8' }}>
         <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 28px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ fontSize: 12, color: C.subtle }}>
-            © 2025 JobFit AI. Built for job seekers who want clarity, not volume.
+            © 2026 JobFit AI. Built for job seekers who want clarity, not volume.
           </div>
           <div style={{ display: 'flex', gap: 16 }}>
             <Link to="/about" style={{ fontSize: 12, color: C.subtle, textDecoration: 'none' }}>About</Link>

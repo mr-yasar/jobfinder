@@ -103,6 +103,81 @@ export const css = {
     color: fg,
     border: border ? `1px solid ${border}` : 'none',
   }),
+
+  // --- Shared Layout Patterns ---
+  pageHeader: {
+    marginBottom: 8,
+    animation: 'fadeInUp 400ms ease-out',
+  },
+  pageTitle: {
+    fontFamily: font.display,
+    fontSize: 28,
+    fontWeight: 700,
+    color: '#0F172A',
+    letterSpacing: '-0.02em',
+  },
+  pageSubtitle: {
+    fontSize: 13,
+    color: '#64748B',
+    marginTop: 4,
+  },
+  truncate: {
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  monoValue: {
+    fontFamily: font.mono,
+    fontSize: 11,
+    fontWeight: 600,
+    color: C.ink,
+  },
+  tableHeader: {
+    fontSize: 10,
+    fontWeight: 700,
+    color: C.subtle,
+    letterSpacing: '0.08em',
+  },
+  skillMatched: {
+    fontSize: 9,
+    fontWeight: 600,
+    padding: '2px 5px',
+    borderRadius: 3,
+    background: C.tealLight,
+    color: C.teal,
+    fontFamily: font.mono,
+  },
+  skillMissing: {
+    fontSize: 9,
+    fontWeight: 600,
+    padding: '2px 5px',
+    borderRadius: 3,
+    background: C.rustLight,
+    color: C.rust,
+    fontFamily: font.mono,
+  },
+  formLabel: {
+    fontSize: 12,
+    fontWeight: 600,
+    color: C.muted,
+    marginBottom: 6,
+    display: 'block',
+  },
+  flexRow: (gap = 8) => ({
+    display: 'flex',
+    alignItems: 'center',
+    gap,
+  }),
+  cardHover: {
+    transition: 'transform 200ms ease, box-shadow 300ms ease',
+  },
+  cardSection: {
+    background: 'white',
+    border: `1px solid ${C.border}`,
+    borderRadius: 8,
+    padding: 20,
+    marginBottom: 20,
+  },
 }
 
 // SVG icons as components
@@ -171,6 +246,26 @@ export const icons = {
   about: (color = C.muted) => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+    </svg>
+  ),
+  ats: (color = C.muted) => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+    </svg>
+  ),
+  coverLetter: (color = C.muted) => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><path d="M22 6l-10 7L2 6"/>
+    </svg>
+  ),
+  tailor: (color = C.muted) => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
+    </svg>
+  ),
+  premium: (color = C.muted) => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
     </svg>
   ),
 }

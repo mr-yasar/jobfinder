@@ -6,6 +6,10 @@ export function setAccessToken(token) {
   _accessToken = token
 }
 
+export function clearAccessToken() {
+  _accessToken = null
+}
+
 export async function apiFetch(url, opts = {}) {
   const headers = { ...opts.headers }
   if (_accessToken) {

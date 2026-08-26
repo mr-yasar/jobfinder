@@ -1,5 +1,14 @@
 import { supabase } from '../lib/supabase.js'
 
+function skillsMatch(userSkill, jobSkill) {
+  if (userSkill === jobSkill) return true
+  if (userSkill.includes(jobSkill) || jobSkill.includes(userSkill)) return true
+  const aliases = { js: 'javascript', ts: 'typescript', py: 'python', rb: 'ruby', k8s: 'kubernetes', reactjs: 'react', vuejs: 'vue', angularjs: 'angular', nodejs: 'node', postgresql: 'postgres', mongo: 'mongodb', ml: 'machine learning', ai: 'artificial intelligence', dl: 'deep learning', ds: 'data science', devops: 'development operations' }
+  const expanded = aliases[userSkill] || aliases[jobSkill]
+  if (expanded && (userSkill.includes(expanded) || jobSkill.includes(expanded) || expanded.includes(userSkill) || expanded.includes(jobSkill))) return true
+  return false
+}
+
 // Analyze skill gaps across all jobs
 export async function analyzeSkillGaps(userId) {
   const { data: profile } = await supabase
@@ -37,9 +46,7 @@ export async function analyzeSkillGaps(userId) {
   const gaps = []
 
   for (const [skill, count] of Object.entries(requiredSkillCount)) {
-    const hasSkill = userSkills.some(us => 
-      us === skill || us.includes(skill) || skill.includes(us)
-    )
+    const hasSkill = userSkills.some(us => skillsMatch(us, skill))
     
     if (!hasSkill && count >= 2) {
       gaps.push({
@@ -52,9 +59,7 @@ export async function analyzeSkillGaps(userId) {
   }
 
   for (const [skill, count] of Object.entries(preferredSkillCount)) {
-    const hasSkill = userSkills.some(us => 
-      us === skill || us.includes(skill) || skill.includes(us)
-    )
+    const hasSkill = userSkills.some(us => skillsMatch(us, skill))
     
     if (!hasSkill && count >= 3) {
       const existing = gaps.find(g => g.skill === skill)
@@ -235,20 +240,20 @@ export async function simulateSkillLearning(userId, newSkills) {
   // Calculate current matches
   const currentMatches = jobs.filter(job => {
     const jobSkills = (job.required_skills || []).map(s => s.toLowerCase())
-    return jobSkills.some(js => currentSkills.some(us => us === js || us.includes(js) || js.includes(us)))
+    return jobSkills.some(js => currentSkills.some(us => skillsMatch(us, js)))
   }).length
 
   // Calculate potential matches
   const potentialMatches = jobs.filter(job => {
     const jobSkills = (job.required_skills || []).map(s => s.toLowerCase())
-    return jobSkills.some(js => potentialSkills.some(us => us === js || us.includes(js) || js.includes(us)))
+    return jobSkills.some(js => potentialSkills.some(us => skillsMatch(us, js)))
   }).length
 
   // Find specific jobs that would be unlocked
   const unlockedJobs = jobs.filter(job => {
     const jobSkills = (job.required_skills || []).map(s => s.toLowerCase())
-    const currentlyMatches = jobSkills.some(js => currentSkills.some(us => us === js || us.includes(js) || js.includes(us)))
-    const potentiallyMatches = jobSkills.some(js => potentialSkills.some(us => us === js || us.includes(js) || js.includes(us)))
+    const currentlyMatches = jobSkills.some(js => currentSkills.some(us => skillsMatch(us, js)))
+    const potentiallyMatches = jobSkills.some(js => potentialSkills.some(us => skillsMatch(us, js)))
     return !currentlyMatches && potentiallyMatches
   }).slice(0, 5)
 
@@ -257,7 +262,7 @@ export async function simulateSkillLearning(userId, newSkills) {
     const withThis = [...currentSkills, skill.toLowerCase()]
     const matches = jobs.filter(job => {
       const jobSkills = (job.required_skills || []).map(s => s.toLowerCase())
-      return jobSkills.some(js => withThis.some(us => us === js || us.includes(js) || js.includes(us)))
+      return jobSkills.some(js => withThis.some(us => skillsMatch(us, js)))
     }).length
     return { skill, additionalJobs: matches - currentMatches }
   })

@@ -1,8 +1,10 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { C, font, css } from '../lib/theme'
 import { apiFetch } from '../lib/api'
+import { calcFit } from '../lib/scoring'
 import FitDial from '../components/FitDial'
 import AutocompleteInput from '../components/AutocompleteInput'
+import { SkeletonDashboard } from '../components/Skeleton'
 
 const SOURCES = ['All', 'Arbeitnow', 'RemoteOK', 'Greenhouse', 'Lever', 'MNC Careers']
 const MNC_COMPANIES = ['Google', 'Microsoft', 'Amazon', 'Apple', 'Meta', 'Samsung', 'IBM', 'Oracle', 'Adobe', 'SAP', 'Cisco', 'VMware', 'Intel', 'NVIDIA', 'Uber', 'Atlassian', 'Salesforce', 'PayPal', 'Flipkart', 'Swiggy', 'Zomato', 'Razorpay', 'Freshworks', 'Deloitte', 'Accenture', 'Wipro', 'TCS', 'HCL', 'Infosys', 'Cognizant', 'Capgemini', 'LTIMindtree', 'Persistent Systems', 'Tech Mahindra', 'Mindtree', 'Sonata Software', 'Cyient', 'Mphasis', 'Hexaware', 'Birlasoft']
@@ -16,6 +18,152 @@ const SALARY_RANGES = [
   { label: '10+ LPA', min: 10, max: Infinity },
   { label: '15+ LPA', min: 15, max: Infinity },
 ]
+
+const dl = (score) => {
+  if (score >= 75) return { text: 'APPLY NOW', bg: '#059669' }
+  if (score >= 55) return { text: 'IMPROVE', bg: '#D97706' }
+  if (score >= 35) return { text: 'IF FLEXIBLE', bg: '#7C3AED' }
+  return { text: 'LOW', bg: '#DC2626' }
+}
+
+const ROW_HEIGHT = 120
+const OVERSCAN = 5
+
+function JobVirtualList({ filtered, expandedJob, setExpandedJob, bookmarks, bookmarking, toggleBookmark, savingJob, saveToTracker }) {
+  const containerRef = useRef(null)
+  const [scrollTop, setScrollTop] = useState(0)
+
+  const handleScroll = useCallback(() => {
+    if (containerRef.current) setScrollTop(containerRef.current.scrollTop)
+  }, [])
+
+  const totalHeight = filtered.length * ROW_HEIGHT
+  const startIndex = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN)
+  const endIndex = Math.min(filtered.length, Math.ceil((scrollTop + 600) / ROW_HEIGHT) + OVERSCAN)
+  const visibleItems = filtered.slice(startIndex, endIndex)
+
+  return (
+    <div
+      ref={containerRef}
+      onScroll={handleScroll}
+      style={{ height: 600, overflow: 'auto' }}
+    >
+      <div style={{ height: totalHeight, position: 'relative' }}>
+        {visibleItems.map((job, i) => (
+          <div
+            key={job.id || job.source_id}
+            style={{
+              position: 'absolute',
+              top: (startIndex + i) * ROW_HEIGHT,
+              left: 0,
+              right: 0,
+              height: ROW_HEIGHT,
+            }}
+          >
+            <JobRow
+              job={job}
+              expandedJob={expandedJob}
+              setExpandedJob={setExpandedJob}
+              bookmarks={bookmarks}
+              bookmarking={bookmarking}
+              toggleBookmark={toggleBookmark}
+              savingJob={savingJob}
+              saveToTracker={saveToTracker}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function JobRow({ job, expandedJob, setExpandedJob, bookmarks, bookmarking, toggleBookmark, savingJob, saveToTracker }) {
+  const label = dl(job.fit.score)
+  const tier = job.company_tier === 'super_dream' ? { bg: '#DBEAFE', fg: '#2563EB' } : job.company_tier === 'dream' ? { bg: '#FEF3C7', fg: '#D97706' } : { bg: '#F1F5F9', fg: '#64748B' }
+  const tierLabel = job.tier_label || 'Elite'
+  const isExpanded = expandedJob === job.id
+  const jobId = job.source_id || String(job.id)
+  const isBookmarked = bookmarks.has(jobId)
+
+  return (
+    <div>
+      <div onClick={() => setExpandedJob(isExpanded ? null : job.id)}
+        style={{ display: 'grid', gridTemplateColumns: '36px 52px 1fr 130px 100px 1fr 72px', gap: 0, padding: '10px 16px', borderBottom: '1px solid #F1F5F9', alignItems: 'center', cursor: 'pointer', transition: 'background 150ms ease' }}
+        onMouseEnter={e => e.currentTarget.style.background = '#F8FAFC'}
+        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
+        <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <button onClick={(e) => { e.stopPropagation(); toggleBookmark(job) }} disabled={bookmarking === job.id}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, padding: 2, opacity: bookmarking === job.id ? 0.4 : 1, transition: 'transform 0.15s', transform: isBookmarked ? 'scale(1.15)' : 'scale(1)' }}>
+            {isBookmarked ? '★' : '☆'}
+          </button>
+        </div>
+        <div><FitDial score={job.fit.score} size={42} showDisclaimer={false} showLabel={false} variant="default" /></div>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: '#0F172A', ...css.truncate }}>
+            {job.url ? <a href={job.url} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} style={{ color: '#0F172A', textDecoration: 'none', transition: 'color 150ms' }}
+              onMouseEnter={e => e.target.style.color = '#2563EB'}
+              onMouseLeave={e => e.target.style.color = '#0F172A'}>{job.title}</a> : job.title}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+            <span style={{ fontFamily: font.mono, fontSize: 9, padding: '1px 5px', borderRadius: 3, background: label.bg + '18', color: label.bg, fontWeight: 700 }}>{label.text}</span>
+            {job.location && <span style={{ fontSize: 9, color: '#94A3B8' }}>{job.location}</span>}
+            {job.outdated && <span style={{ fontSize: 8, padding: '1px 4px', borderRadius: 3, background: '#FEF3C7', color: '#D97706', fontFamily: font.mono, fontWeight: 700 }}>may be outdated</span>}
+          </div>
+        </div>
+        <div style={{ fontSize: 11, color: '#64748B', ...css.truncate }}>{job.company}</div>
+        <div style={{ ...css.monoValue }}>
+          {job.salary_min > 0 ? `${job.salary_min}–${job.salary_max} LPA` : '—'}
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+          {job.fit.matched.slice(0, 2).map(sk => <span key={sk} style={css.skillMatched}>{sk}</span>)}
+          {job.fit.missing.slice(0, 2).map(sk => <span key={sk} style={css.skillMissing}>{sk}</span>)}
+          {job.fit.total === 0 && <span style={{ fontSize: 9, color: '#94A3B8', fontStyle: 'italic' }}>no skills</span>}
+        </div>
+        <div>
+          <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 6px', borderRadius: 3, background: tier.bg, color: tier.fg, letterSpacing: '0.03em' }}>{tierLabel}</span>
+        </div>
+      </div>
+
+      {isExpanded && (
+        <div style={{ padding: '14px 16px 14px 88px', background: '#F8FAFC', borderBottom: '1px solid #F1F5F9', animation: 'fadeIn 200ms ease-out' }}>
+          {job.description && <div style={{ fontSize: 12, color: '#64748B', lineHeight: 1.6, marginBottom: 10, maxHeight: 80, overflow: 'hidden' }}>{job.description.substring(0, 300)}...</div>}
+          <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+            {job.fit.total > 0 && (
+              <div>
+                <div style={{ fontSize: 10, fontWeight: 700, color: '#94A3B8', marginBottom: 4 }}>SKILL MATCH: {Math.round((job.fit.matched.length / Math.max(job.fit.total, 1)) * 100)}%</div>
+                <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                  {job.fit.matched.map(sk => <span key={sk} style={{ fontSize: 10, padding: '2px 6px', borderRadius: 3, background: '#ECFDF5', color: '#059669', fontFamily: font.mono }}>✓ {sk}</span>)}
+                  {job.fit.missing.map(sk => <span key={sk} style={{ fontSize: 10, padding: '2px 6px', borderRadius: 3, background: '#FEF2F2', color: '#DC2626', fontFamily: font.mono }}>✗ {sk}</span>)}
+                </div>
+                <div style={{ marginTop: 8, padding: '8px 12px', borderRadius: 4, background: label.bg + '10', borderLeft: `3px solid ${label.bg}` }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: label.bg, marginBottom: 2 }}>
+                    {job.fit.score >= 75 ? 'WHY APPLY' : job.fit.score >= 55 ? 'WHY IMPROVE FIRST' : job.fit.score >= 35 ? 'WHY CONSIDER' : 'WHY LOW PRIORITY'}
+                  </div>
+                  <div style={{ fontSize: 11, color: '#64748B' }}>
+                    {job.fit.score >= 75 && `Strong match — you have ${job.fit.matched.length} of ${job.fit.total} required skills. ${job.salary_min > 0 ? `Salary range ${job.salary_min}-${job.salary_max} LPA.` : ''}`}
+                    {job.fit.score >= 55 && job.fit.score < 75 && `Good foundation with ${job.fit.matched.length}/${job.fit.total} skills matched. Focus on: ${job.fit.missing.slice(0, 2).join(', ')}.`}
+                    {job.fit.score >= 35 && job.fit.score < 55 && `Partial match — you have ${job.fit.matched.length}/${job.fit.total} skills. Missing key skills: ${job.fit.missing.slice(0, 3).join(', ')}.`}
+                    {job.fit.score < 35 && `Low overlap — only ${job.fit.matched.length}/${job.fit.total} skills matched. Consider building more experience first.`}
+                  </div>
+                </div>
+              </div>
+            )}
+            <div style={{ marginLeft: 'auto', display: 'flex', gap: 10, alignItems: 'center' }}>
+              <button onClick={(e) => { e.stopPropagation(); saveToTracker(job) }} disabled={savingJob === job.id}
+                className="btn-primary"
+                style={{ fontSize: 11, padding: '5px 10px', opacity: savingJob === job.id ? 0.5 : 1 }}>
+                {savingJob === job.id ? 'Saving...' : 'Save to Tracker'}
+              </button>
+              {job.url && <a href={job.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, fontWeight: 600, color: '#2563EB', textDecoration: 'none', transition: 'color 150ms' }}
+                onMouseEnter={e => e.target.style.color = '#1D4ED8'}
+                onMouseLeave={e => e.target.style.color = '#2563EB'}>View posting →</a>}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
 
 export default function Jobs({ user }) {
   const [jobs, setJobs] = useState([])
@@ -46,16 +194,6 @@ export default function Jobs({ user }) {
     })
   }, [])
 
-  const calcFit = (job) => {
-    if (!profile) return { score: 0, matched: [], missing: (job.required_skills || []).slice(0, 4), total: (job.required_skills || []).length }
-    const uS = (profile.skills || []).map(s => s.toLowerCase())
-    const jS = (job.required_skills || []).map(s => s.toLowerCase())
-    const matched = []; const missing = []
-    jS.forEach(s => { (uS.some(u => u.includes(s) || s.includes(u)) ? matched : missing).push(s) })
-    const rM = jS.length > 0 ? (matched.length / jS.length) * 100 : 50
-    return { score: Math.round(rM), matched, missing, total: jS.length }
-  }
-
   const filtered = jobs.filter(j => {
     if (source !== 'All' && j.source !== source) return false
     if (companyFilter !== 'All' && j.company !== companyFilter) return false
@@ -82,15 +220,8 @@ export default function Jobs({ user }) {
       return j.title?.toLowerCase().includes(s) || j.company?.toLowerCase().includes(s) || j.location?.toLowerCase().includes(s) || (j.required_skills || []).some(sk => sk.toLowerCase().includes(s))
     }
     return true
-  }).map(j => ({ ...j, fit: calcFit(j) }))
+  }).map(j => ({ ...j, fit: calcFit(j, profile) }))
     .sort((a, b) => sortBy === 'score' ? b.fit.score - a.fit.score : (a.title || '').localeCompare(b.title || ''))
-
-  const dl = (score) => {
-    if (score >= 75) return { text: 'APPLY NOW', bg: C.teal }
-    if (score >= 55) return { text: 'IMPROVE', bg: C.amber }
-    if (score >= 35) return { text: 'IF FLEXIBLE', bg: C.indigo }
-    return { text: 'LOW', bg: C.rust }
-  }
 
   const searchSuggestions = useMemo(() => {
     const titles = [...new Set(jobs.map(j => j.title).filter(Boolean))]
@@ -139,19 +270,15 @@ export default function Jobs({ user }) {
     setBookmarking(null)
   }
 
-  if (loading) return (
-    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh' }}>
-      <div style={{ width: 32, height: 32, border: `3px solid ${C.border}`, borderTopColor: C.teal, borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
-    </div>
-  )
+  if (loading) return <SkeletonDashboard />
 
   const hasActiveFilters = workModeFilter !== 'All' || expFilter !== 'All' || salaryFilter > 0
 
   return (
-    <div>
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontFamily: font.display, fontSize: 28, fontWeight: 700, color: C.ink, letterSpacing: '-0.02em' }}>Jobs</h1>
-        <p style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>{filtered.length} of {jobs.length} jobs{profile ? ' · sorted by fit score' : ''}</p>
+    <div className="page-enter">
+      <div style={css.pageHeader}>
+        <h1 style={css.pageTitle}>Job Board</h1>
+        <p style={css.pageSubtitle}>{filtered.length} jobs matched · {scored.filter(j => j.fit.score >= 75).length} strong fits</p>
       </div>
 
       {/* Filters Row 1 */}
@@ -166,147 +293,79 @@ export default function Jobs({ user }) {
         <div style={{ display: 'flex', gap: 4 }}>
           {SOURCES.map(s => (
             <button key={s} onClick={() => { setSource(s); setCompanyFilter('All') }}
-              style={{ padding: '6px 14px', borderRadius: 5, fontSize: 12, fontWeight: 600, border: '1px solid', cursor: 'pointer',
-                borderColor: source === s ? C.teal : C.border, background: source === s ? C.teal : 'white', color: source === s ? 'white' : C.muted,
-              }}>{s}</button>
+              className={source === s ? 'btn-primary' : 'btn-ghost'}
+              style={{ padding: '6px 14px', fontSize: 12 }}>{s}</button>
           ))}
         </div>
         {source === 'MNC Careers' && (
           <select value={companyFilter} onChange={e => setCompanyFilter(e.target.value)}
-            style={{ padding: '6px 12px', borderRadius: 5, fontSize: 12, fontWeight: 600, border: `1px solid ${C.border}`, background: 'white', color: C.ink, cursor: 'pointer' }}>
+            style={{ padding: '6px 12px', borderRadius: 5, fontSize: 12, fontWeight: 600, border: '1px solid #E2E8F0', background: 'white', color: '#0F172A', cursor: 'pointer' }}>
             <option value="All">All Companies</option>
             {MNC_COMPANIES.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
         )}
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 4 }}>
-          <button onClick={() => setSortBy('score')} style={{ padding: '6px 12px', borderRadius: 5, fontSize: 11, fontWeight: 600, border: '1px solid', cursor: 'pointer',
-            borderColor: sortBy === 'score' ? C.indigo : C.border, background: sortBy === 'score' ? C.indigo : 'white', color: sortBy === 'score' ? 'white' : C.muted }}>By score</button>
-          <button onClick={() => setSortBy('name')} style={{ padding: '6px 12px', borderRadius: 5, fontSize: 11, fontWeight: 600, border: '1px solid', cursor: 'pointer',
-            borderColor: sortBy === 'name' ? C.indigo : C.border, background: sortBy === 'name' ? C.indigo : 'white', color: sortBy === 'name' ? 'white' : C.muted }}>A–Z</button>
+          <button onClick={() => setSortBy('score')}
+            className={sortBy === 'score' ? 'btn-primary' : 'btn-ghost'}
+            style={{ padding: '6px 12px', fontSize: 11 }}>By score</button>
+          <button onClick={() => setSortBy('name')}
+            className={sortBy === 'name' ? 'btn-primary' : 'btn-ghost'}
+            style={{ padding: '6px 12px', fontSize: 11 }}>A–Z</button>
         </div>
       </div>
 
       {/* Filters Row 2: advanced */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap', alignItems: 'center' }}>
-        <span style={{ fontSize: 10, fontWeight: 700, color: C.subtle, letterSpacing: '0.06em' }}>FILTERS</span>
+        <span style={{ fontSize: 10, fontWeight: 700, color: '#94A3B8', letterSpacing: '0.06em' }}>FILTERS</span>
         <select value={workModeFilter} onChange={e => setWorkModeFilter(e.target.value)}
-          style={{ padding: '5px 10px', borderRadius: 5, fontSize: 11, fontWeight: 600, border: `1px solid ${C.border}`, background: 'white', color: workModeFilter !== 'All' ? C.teal : C.muted, cursor: 'pointer' }}>
+          style={{ padding: '5px 10px', borderRadius: 5, fontSize: 11, fontWeight: 600, border: '1px solid #E2E8F0', background: 'white', color: workModeFilter !== 'All' ? '#2563EB' : '#64748B', cursor: 'pointer' }}>
           {WORK_MODES.map(m => <option key={m} value={m}>{m === 'All' ? 'Work Mode' : m}</option>)}
         </select>
         <select value={expFilter} onChange={e => setExpFilter(e.target.value)}
-          style={{ padding: '5px 10px', borderRadius: 5, fontSize: 11, fontWeight: 600, border: `1px solid ${C.border}`, background: 'white', color: expFilter !== 'All' ? C.teal : C.muted, cursor: 'pointer' }}>
+          style={{ padding: '5px 10px', borderRadius: 5, fontSize: 11, fontWeight: 600, border: '1px solid #E2E8F0', background: 'white', color: expFilter !== 'All' ? '#2563EB' : '#64748B', cursor: 'pointer' }}>
           {EXPERIENCE_LEVELS.map(e => <option key={e} value={e}>{e === 'All' ? 'Experience' : e}</option>)}
         </select>
         <select value={salaryFilter} onChange={e => setSalaryFilter(Number(e.target.value))}
-          style={{ padding: '5px 10px', borderRadius: 5, fontSize: 11, fontWeight: 600, border: `1px solid ${C.border}`, background: 'white', color: salaryFilter > 0 ? C.teal : C.muted, cursor: 'pointer' }}>
+          style={{ padding: '5px 10px', borderRadius: 5, fontSize: 11, fontWeight: 600, border: '1px solid #E2E8F0', background: 'white', color: salaryFilter > 0 ? '#2563EB' : '#64748B', cursor: 'pointer' }}>
           {SALARY_RANGES.map((s, i) => <option key={i} value={s.min}>{s.label}</option>)}
         </select>
         {hasActiveFilters && (
           <button onClick={() => { setWorkModeFilter('All'); setExpFilter('All'); setSalaryFilter(0) }}
-            style={{ padding: '5px 10px', borderRadius: 5, fontSize: 11, fontWeight: 600, border: `1px solid ${C.rust}`, background: C.rustLight, color: C.rust, cursor: 'pointer' }}>
-            Clear filters
-          </button>
+            className="btn-danger"
+            style={{ padding: '5px 10px', fontSize: 11 }}>Clear filters</button>
         )}
       </div>
 
       {filtered.length === 0 ? (
         <div style={{ ...css.card, textAlign: 'center', padding: '48px 20px' }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: C.ink, marginBottom: 6 }}>
+          <div style={{ fontSize: 24, marginBottom: 8, animation: 'float 3s ease-in-out infinite' }}>🔍</div>
+          <div style={{ fontSize: 14, fontWeight: 600, color: '#0F172A', marginBottom: 6 }}>
             {jobs.length === 0 ? 'No jobs loaded yet' : 'No jobs match your filters'}
           </div>
-          <div style={{ fontSize: 13, color: C.muted }}>
+          <div style={{ fontSize: 13, color: '#64748B' }}>
             {jobs.length === 0
               ? 'Jobs sync automatically from multiple sources. Check back in a moment or try the sync endpoint.'
               : 'Try different filters or search terms.'}
           </div>
         </div>
       ) : (
-        <div style={{ ...css.card, padding: 0, overflow: 'hidden' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '36px 52px 1fr 130px 100px 1fr 72px', gap: 0, padding: '10px 16px', background: '#F8F9FA', borderBottom: `2px solid ${C.border}` }}>
+        <div style={{ ...css.card, padding: 0, overflow: 'hidden', animation: 'fadeInUp 500ms ease-out 200ms both' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '36px 52px 1fr 130px 100px 1fr 72px', gap: 0, padding: '10px 16px', background: '#F8FAFC', borderBottom: '2px solid #E2E8F0' }}>
             {['', 'FIT', 'JOB', 'COMPANY', 'SALARY', 'SKILLS', 'TIER'].map(h => (
-              <div key={h} style={{ fontSize: 10, fontWeight: 700, color: C.subtle, letterSpacing: '0.08em' }}>{h}</div>
+              <div key={h} style={{ ...css.tableHeader, color: '#94A3B8' }}>{h}</div>
             ))}
           </div>
 
-          {filtered.map((job, i) => {
-            const label = dl(job.fit.score)
-            const tier = job.company_tier === 'super_dream' ? C.superDream : job.company_tier === 'dream' ? C.dream : C.elite
-            const tierLabel = job.tier_label || 'Elite'
-            const isExpanded = expandedJob === job.id
-            const jobId = job.source_id || String(job.id)
-            const isBookmarked = bookmarks.has(jobId)
-            return (
-              <div key={job.id}>
-                <div onClick={() => setExpandedJob(isExpanded ? null : job.id)}
-                  style={{ display: 'grid', gridTemplateColumns: '36px 52px 1fr 130px 100px 1fr 72px', gap: 0, padding: '10px 16px', borderBottom: `1px solid ${C.borderLight}`, alignItems: 'center', cursor: 'pointer' }}>
-                  <div style={{ display: 'flex', justifyContent: 'center' }}>
-                    <button onClick={(e) => { e.stopPropagation(); toggleBookmark(job) }} disabled={bookmarking === job.id}
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, padding: 2, opacity: bookmarking === job.id ? 0.4 : 1, transition: 'transform 0.15s', transform: isBookmarked ? 'scale(1.15)' : 'scale(1)' }}>
-                      {isBookmarked ? '★' : '☆'}
-                    </button>
-                  </div>
-                  <div><FitDial score={job.fit.score} size={42} showDisclaimer={true} /></div>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: C.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {job.url ? <a href={job.url} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} style={{ color: C.ink, textDecoration: 'none' }}>{job.title}</a> : job.title}
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                      <span style={{ fontFamily: font.mono, fontSize: 9, padding: '1px 5px', borderRadius: 3, background: label.bg + '18', color: label.bg, fontWeight: 700 }}>{label.text}</span>
-                      {job.location && <span style={{ fontSize: 9, color: C.subtle }}>{job.location}</span>}
-                      {job.outdated && <span style={{ fontSize: 8, padding: '1px 4px', borderRadius: 3, background: C.amberLight, color: C.amber, fontFamily: font.mono, fontWeight: 700 }}>may be outdated</span>}
-                    </div>
-                  </div>
-                  <div style={{ fontSize: 11, color: C.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{job.company}</div>
-                  <div style={{ fontFamily: font.mono, fontSize: 11, fontWeight: 600, color: C.ink }}>
-                    {job.salary_min > 0 ? `${job.salary_min}–${job.salary_max} LPA` : '—'}
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
-                    {job.fit.matched.slice(0, 2).map(sk => <span key={sk} style={{ fontSize: 9, fontWeight: 600, padding: '1px 5px', borderRadius: 3, background: C.tealLight, color: C.teal, fontFamily: font.mono }}>{sk}</span>)}
-                    {job.fit.missing.slice(0, 2).map(sk => <span key={sk} style={{ fontSize: 9, fontWeight: 600, padding: '1px 5px', borderRadius: 3, background: C.rustLight, color: C.rust, fontFamily: font.mono }}>{sk}</span>)}
-                    {job.fit.total === 0 && <span style={{ fontSize: 9, color: C.subtle, fontStyle: 'italic' }}>no skills</span>}
-                  </div>
-                  <div>
-                    <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 6px', borderRadius: 3, background: tier.bg, color: tier.fg, letterSpacing: '0.03em' }}>{tierLabel}</span>
-                  </div>
-                </div>
-
-                {isExpanded && (
-                  <div style={{ padding: '14px 16px 14px 88px', background: '#F9FAFB', borderBottom: `1px solid ${C.borderLight}` }}>
-                    {job.description && <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.6, marginBottom: 10, maxHeight: 80, overflow: 'hidden' }}>{job.description.substring(0, 300)}...</div>}
-                    <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
-                      {job.fit.total > 0 && (
-                        <div>
-                          <div style={{ fontSize: 10, fontWeight: 700, color: C.subtle, marginBottom: 4 }}>SKILL MATCH: {Math.round((job.fit.matched.length / Math.max(job.fit.total, 1)) * 100)}%</div>
-                          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                            {job.fit.matched.map(sk => <span key={sk} style={{ fontSize: 10, padding: '2px 6px', borderRadius: 3, background: C.tealLight, color: C.teal, fontFamily: font.mono }}>✓ {sk}</span>)}
-                            {job.fit.missing.map(sk => <span key={sk} style={{ fontSize: 10, padding: '2px 6px', borderRadius: 3, background: C.rustLight, color: C.rust, fontFamily: font.mono }}>✗ {sk}</span>)}
-                          </div>
-                          <div style={{ marginTop: 8, padding: '8px 12px', borderRadius: 4, background: label.bg + '10', borderLeft: `3px solid ${label.bg}` }}>
-                            <div style={{ fontSize: 10, fontWeight: 700, color: label.bg, marginBottom: 2 }}>
-                              {job.fit.score >= 75 ? 'WHY APPLY' : job.fit.score >= 55 ? 'WHY IMPROVE FIRST' : job.fit.score >= 35 ? 'WHY CONSIDER' : 'WHY LOW PRIORITY'}
-                            </div>
-                            <div style={{ fontSize: 11, color: C.muted }}>
-                              {job.fit.score >= 75 && `Strong match — you have ${job.fit.matched.length} of ${job.fit.total} required skills. ${job.salary_min > 0 ? `Salary range ${job.salary_min}-${job.salary_max} LPA.` : ''}`}
-                              {job.fit.score >= 55 && job.fit.score < 75 && `Good foundation with ${job.fit.matched.length}/${job.fit.total} skills matched. Focus on: ${job.fit.missing.slice(0, 2).join(', ')}.`}
-                              {job.fit.score >= 35 && job.fit.score < 55 && `Partial match — you have ${job.fit.matched.length}/${job.fit.total} skills. Missing key skills: ${job.fit.missing.slice(0, 3).join(', ')}.`}
-                              {job.fit.score < 35 && `Low overlap — only ${job.fit.matched.length}/${job.fit.total} skills matched. Consider building more experience first.`}
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                      <div style={{ marginLeft: 'auto', display: 'flex', gap: 10, alignItems: 'center' }}>
-                        <button onClick={(e) => { e.stopPropagation(); saveToTracker(job) }} disabled={savingJob === job.id}
-                          style={{ fontSize: 11, padding: '5px 10px', borderRadius: 4, fontWeight: 600, border: `1px solid ${C.teal}`, background: C.teal, color: 'white', cursor: 'pointer', opacity: savingJob === job.id ? 0.5 : 1 }}>
-                          {savingJob === job.id ? 'Saving...' : 'Save to Tracker'}
-                        </button>
-                        {job.url && <a href={job.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, fontWeight: 600, color: C.teal, textDecoration: 'none' }}>View posting →</a>}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )
-          })}
+          <JobVirtualList
+            filtered={filtered}
+            expandedJob={expandedJob}
+            setExpandedJob={setExpandedJob}
+            bookmarks={bookmarks}
+            bookmarking={bookmarking}
+            toggleBookmark={toggleBookmark}
+            savingJob={savingJob}
+            saveToTracker={saveToTracker}
+          />
         </div>
       )}
     </div>

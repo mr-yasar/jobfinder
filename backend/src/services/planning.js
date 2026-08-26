@@ -1,5 +1,14 @@
 import { supabase } from '../lib/supabase.js'
 
+function skillsMatch(userSkill, jobSkill) {
+  if (userSkill === jobSkill) return true
+  if (userSkill.includes(jobSkill) || jobSkill.includes(userSkill)) return true
+  const aliases = { js: 'javascript', ts: 'typescript', py: 'python', rb: 'ruby', k8s: 'kubernetes', reactjs: 'react', vuejs: 'vue', angularjs: 'angular', nodejs: 'node', postgresql: 'postgres', mongo: 'mongodb', ml: 'machine learning', ai: 'artificial intelligence', dl: 'deep learning', ds: 'data science', devops: 'development operations' }
+  const expanded = aliases[userSkill] || aliases[jobSkill]
+  if (expanded && (userSkill.includes(expanded) || jobSkill.includes(expanded) || expanded.includes(userSkill) || expanded.includes(jobSkill))) return true
+  return false
+}
+
 // Generate daily action plan based on available time
 export async function generateDailyPlan(userId, availableMinutes = 60) {
   availableMinutes = Math.max(20, availableMinutes)
@@ -33,7 +42,7 @@ export async function generateDailyPlan(userId, availableMinutes = 60) {
   }
 
   const missingSkills = Object.entries(skillFreq)
-    .filter(([skill]) => !userSkills.some(us => us === skill || us.includes(skill) || skill.includes(us)))
+    .filter(([skill]) => !userSkills.some(us => skillsMatch(us, skill)))
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5)
 
@@ -233,9 +242,7 @@ export async function analyzeJobDescription(jdText, userId) {
       
       // Required skills analysis
       for (const skill of requiredSkills) {
-        const hasSkill = userSkills.some(us => 
-          us === skill || us.includes(skill) || skill.includes(us)
-        )
+        const hasSkill = userSkills.some(us => skillsMatch(us, skill))
         if (hasSkill) {
           matchedSkills.push({ skill, type: 'required' })
         } else {
@@ -245,9 +252,7 @@ export async function analyzeJobDescription(jdText, userId) {
 
       // Preferred skills analysis
       for (const skill of preferredSkills) {
-        const hasSkill = userSkills.some(us => 
-          us === skill || us.includes(skill) || skill.includes(us)
-        )
+        const hasSkill = userSkills.some(us => skillsMatch(us, skill))
         if (hasSkill) {
           matchedSkills.push({ skill, type: 'preferred' })
         } else {

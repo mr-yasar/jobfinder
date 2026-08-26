@@ -72,8 +72,8 @@ function CompanyTab() {
   const isPlaceholder = d.name.startsWith('[FILL')
   return (
     <div>
-      <div style={{ ...css.card, marginBottom: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
+      <div style={css.cardSection}>
+        <div style={{ ...css.flexRow(14), marginBottom: 16 }}>
           <div style={{ width: 56, height: 56, borderRadius: 12, background: `linear-gradient(135deg, ${C.teal}, #0A837E)`, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 12px rgba(15,107,102,0.2)' }}>
             <span style={{ fontFamily: font.display, fontWeight: 700, fontSize: 26, color: 'white' }}>J</span>
           </div>
@@ -85,7 +85,7 @@ function CompanyTab() {
         <p style={{ fontSize: 13, color: C.muted, lineHeight: 1.7, marginBottom: 0 }}>{d.description}</p>
       </div>
 
-      <div style={{ ...css.card, marginBottom: 16, borderLeft: `3px solid ${C.teal}` }}>
+      <div style={{ ...css.cardSection, borderLeft: `3px solid ${C.teal}` }}>
         <div style={css.statLabel}>What We Do</div>
         <p style={{ fontSize: 13, color: C.ink, lineHeight: 1.7, margin: 0 }}>{d.whatWeDo}</p>
       </div>
@@ -95,19 +95,19 @@ function CompanyTab() {
           ['Industry', d.industry],
           ['Founded', d.founded],
         ].map(([k, v]) => (
-          <div key={k} style={{ ...css.card }}>
+            <div key={k} style={css.cardSection}>
             <div style={css.statLabel}>{k}</div>
             <div style={{ fontSize: 14, fontWeight: 600, color: C.ink }}>{v}</div>
           </div>
         ))}
       </div>
 
-      <div style={{ ...css.card, marginTop: 16 }}>
+      <div style={{ ...css.cardSection, marginTop: 16 }}>
         <div style={css.sectionTitle}>Problems We Solve</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {d.problems.map((p, i) => (
-            <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-              <span style={{ fontFamily: font.mono, fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 3, background: C.rustLight, color: C.rust, flexShrink: 0, marginTop: 1 }}>{i + 1}</span>
+            <div key={i} style={{ ...css.flexRow(10), alignItems: 'flex-start' }}>
+              <span style={{ ...css.monoValue, fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 3, background: C.rustLight, color: C.rust, flexShrink: 0, marginTop: 1 }}>{i + 1}</span>
               <span style={{ fontSize: 13, color: C.muted, lineHeight: 1.5 }}>{p}</span>
             </div>
           ))}
@@ -121,28 +121,28 @@ function ProjectTab() {
   const d = aboutData.project
   return (
     <div>
-      <div style={{ ...css.card, marginBottom: 16 }}>
+      <div style={css.cardSection}>
         <div style={{ fontFamily: font.display, fontSize: 18, fontWeight: 700, color: C.ink, marginBottom: 8 }}>{d.name}</div>
         <p style={{ fontSize: 13, color: C.muted, lineHeight: 1.7, marginBottom: 12 }}>{d.overview}</p>
         <div style={{ fontSize: 13, color: C.muted, lineHeight: 1.7 }}>{d.solution}</div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
-        <div style={{ ...css.card, borderLeft: `3px solid ${C.teal}` }}>
+        <div style={{ ...css.cardSection, borderLeft: `3px solid ${C.teal}` }}>
           <div style={css.statLabel}>Purpose</div>
           <div style={{ fontSize: 13, color: C.ink, lineHeight: 1.6 }}>{d.purpose}</div>
         </div>
-        <div style={{ ...css.card, borderLeft: `3px solid ${C.rust}` }}>
+        <div style={{ ...css.cardSection, borderLeft: `3px solid ${C.rust}` }}>
           <div style={css.statLabel}>Problem Statement</div>
           <div style={{ fontSize: 13, color: C.ink, lineHeight: 1.6 }}>{d.problemStatement}</div>
         </div>
       </div>
 
-      <div style={{ ...css.card, marginBottom: 16 }}>
+      <div style={css.cardSection}>
         <div style={css.sectionTitle}>Key Features</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 8 }}>
           {d.features.map((f, i) => (
-            <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '6px 10px', borderRadius: 4, background: C.paper }}>
+            <div key={i} style={{ ...css.flexRow(8), alignItems: 'flex-start', padding: '6px 10px', borderRadius: 4, background: C.paper }}>
               <span style={{ color: C.teal, fontSize: 12, flexShrink: 0, marginTop: 1 }}>✓</span>
               <span style={{ fontSize: 12, color: C.ink, lineHeight: 1.4 }}>{f}</span>
             </div>
@@ -150,19 +150,19 @@ function ProjectTab() {
         </div>
       </div>
 
-      <div style={{ ...css.card, marginBottom: 16 }}>
+      <div style={css.cardSection}>
         <div style={css.sectionTitle}>Target Users</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {d.targetUsers.map((u, i) => (
-            <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '6px 10px', borderRadius: 4, background: C.paper }}>
-              <span style={{ fontFamily: font.mono, fontSize: 10, fontWeight: 700, color: C.indigo, width: 20 }}>{i + 1}.</span>
+            <div key={i} style={{ ...css.flexRow(8), padding: '6px 10px', borderRadius: 4, background: C.paper }}>
+              <span style={{ ...css.monoValue, fontSize: 10, fontWeight: 700, color: C.indigo, width: 20 }}>{i + 1}.</span>
               <span style={{ fontSize: 12, color: C.muted }}>{u}</span>
             </div>
           ))}
         </div>
       </div>
 
-      <div style={{ ...css.card }}>
+      <div style={css.cardSection}>
         <div style={css.sectionTitle}>Tech Stack</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 12 }}>
           {Object.entries(d.techStack).map(([cat, items]) => (
@@ -170,7 +170,7 @@ function ProjectTab() {
               <div style={{ fontSize: 11, fontWeight: 700, color: C.teal, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>{cat}</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                 {items.map(item => (
-                  <span key={item} style={{ fontSize: 11, fontWeight: 600, padding: '3px 8px', borderRadius: 4, background: C.tealLight, color: C.teal, fontFamily: font.mono }}>{item}</span>
+                  <span key={item} style={{ ...css.monoValue, padding: '3px 8px', borderRadius: 4, background: C.tealLight, color: C.teal }}>{item}</span>
                 ))}
               </div>
             </div>
@@ -193,7 +193,7 @@ function LeadershipTab() {
     }}>
       {/* Section header */}
       <div style={{ textAlign: 'center', marginBottom: 40 }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+        <div style={{ ...css.flexRow(8), marginBottom: 12 }}>
           <div style={{ width: 40, height: 1, background: `linear-gradient(90deg, transparent, ${L.accent})` }} />
           <span style={{ fontFamily: font.mono, fontSize: 10, fontWeight: 700, color: L.accent, letterSpacing: '0.15em', textTransform: 'uppercase' }}>The People Behind</span>
           <div style={{ width: 40, height: 1, background: `linear-gradient(90deg, ${L.accent}, transparent)` }} />
@@ -225,7 +225,7 @@ function LeadershipTab() {
               <div style={{ position: 'absolute', top: 0, right: 0, width: 80, height: 80, background: `radial-gradient(circle at top right, ${L.accent}08, transparent 70%)`, pointerEvents: 'none' }} />
 
               {/* Avatar */}
-              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
+              <div style={{ ...css.flexRow(8), justifyContent: 'center', marginBottom: 20 }}>
                 <LeaderAvatar src={person.photo} name={isPlaceholder ? String(i + 1) : person.name} size={110} />
               </div>
 
@@ -256,7 +256,7 @@ function LeadershipTab() {
 
               {/* Stats row */}
               {!isPlaceholder && (
-                <div style={{ display: 'flex', justifyContent: 'center', gap: 20, marginBottom: 16 }}>
+                <div style={{ ...css.flexRow(20), justifyContent: 'center', marginBottom: 16 }}>
                   {person.experience && (
                     <div style={{ textAlign: 'center' }}>
                       <div style={{ fontFamily: font.mono, fontSize: 14, fontWeight: 700, color: L.gold }}>{person.experience}</div>
@@ -290,7 +290,7 @@ function LeadershipTab() {
               {!isPlaceholder && person.highlights && person.highlights.length > 0 && (
                 <div style={{ marginBottom: 16 }}>
                   {person.highlights.map((h, j) => (
-                    <div key={j} style={{ fontSize: 11, color: L.textDim, padding: '4px 0', display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
+                    <div key={j} style={{ fontSize: 11, color: L.textDim, padding: '4px 0', ...css.flexRow(6), justifyContent: 'center' }}>
                       <span style={{ color: L.accent, fontSize: 8 }}>◆</span> {h}
                     </div>
                   ))}
@@ -298,7 +298,7 @@ function LeadershipTab() {
               )}
 
               {/* Social links */}
-              <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 'auto' }}>
+              <div style={{ ...css.flexRow(8), justifyContent: 'center', marginTop: 'auto' }}>
                 <LeaderSocial href={person.linkedin} label="LinkedIn" icon="in" />
                 <LeaderSocial href={person.github} label="GitHub" icon="GH" />
                 <LeaderSocial href={person.portfolio} label="Portfolio" icon="↗" />
@@ -316,17 +316,17 @@ function MissionTab() {
   return (
     <div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-        <div style={{ ...css.card, borderTop: `3px solid ${C.teal}` }}>
+        <div style={{ ...css.cardSection, borderTop: `3px solid ${C.teal}` }}>
           <div style={{ fontSize: 10, fontWeight: 700, color: C.teal, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>Our Mission</div>
           <p style={{ fontSize: 14, color: C.ink, lineHeight: 1.7, fontWeight: 500 }}>{d.mission}</p>
         </div>
-        <div style={{ ...css.card, borderTop: `3px solid ${C.indigo}` }}>
+        <div style={{ ...css.cardSection, borderTop: `3px solid ${C.indigo}` }}>
           <div style={{ fontSize: 10, fontWeight: 700, color: C.indigo, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>Our Vision</div>
           <p style={{ fontSize: 14, color: C.ink, lineHeight: 1.7, fontWeight: 500 }}>{d.vision}</p>
         </div>
       </div>
 
-      <div style={{ ...css.card, marginTop: 20 }}>
+      <div style={{ ...css.cardSection, marginTop: 20 }}>
         <div style={css.sectionTitle}>Organization Structure</div>
         <OrgChart />
       </div>
@@ -338,15 +338,15 @@ function OrgChart() {
   const org = aboutData.orgStructure
   return (
     <div style={{ padding: '16px 0' }}>
-      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
+      <div style={{ ...css.flexRow(8), justifyContent: 'center', marginBottom: 8 }}>
         <OrgNode title={org.title} color={C.teal} />
       </div>
-      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
+      <div style={{ ...css.flexRow(8), justifyContent: 'center', marginBottom: 8 }}>
         <div style={{ width: 2, height: 24, background: C.border }} />
       </div>
       {org.children.map((child, i) => (
         <div key={i}>
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
+          <div style={{ ...css.flexRow(8), justifyContent: 'center', marginBottom: 8 }}>
             <OrgNode title={child.title} subtitle={child.subtitle} color={C.indigo} />
           </div>
         </div>
@@ -383,9 +383,9 @@ export default function About() {
 
   return (
     <div style={{ maxWidth: 900 }}>
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontFamily: font.display, fontSize: 28, fontWeight: 700, color: C.ink, letterSpacing: '-0.02em' }}>About Us</h1>
-        <p style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>Who we are, what we built, and why it matters</p>
+      <div style={css.pageHeader}>
+        <h1 style={css.pageTitle}>About Us</h1>
+        <p style={css.pageSubtitle}>Who we are, what we built, and why it matters</p>
       </div>
 
       <div style={{ display: 'flex', gap: 4, marginBottom: 24, borderBottom: `2px solid ${C.border}`, paddingBottom: 0 }}>

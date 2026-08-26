@@ -29,6 +29,7 @@ export default function DailyPlan({ user }) {
   const [simResult, setSimResult] = useState(null)
   const [simLoading, setSimLoading] = useState(false)
   const [simError, setSimError] = useState('')
+  const [planError, setPlanError] = useState('')
 
   useEffect(() => {
     apiFetch(`/api/profile`).then(d => setHasProfile(!!d && !!d.id)).catch(() => setHasProfile(false))
@@ -39,7 +40,9 @@ export default function DailyPlan({ user }) {
     try {
       const r = await apiFetch(`/api/plan/daily?minutes=${mins}`)
       if (r) setPlan(r)
-    } catch {}
+    } catch (err) {
+      setPlanError('Failed to generate plan. Please try again.')
+    }
     setLoading(false)
   }
 
@@ -91,6 +94,7 @@ export default function DailyPlan({ user }) {
         <button onClick={gen} disabled={loading} className="btn-primary" style={{ width: '100%', padding: '11px 24px' }}>
           {loading ? 'Generating...' : 'Generate plan'}
         </button>
+        {planError && <div style={{ padding: '10px 14px', borderRadius: 6, background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', fontSize: 12, marginTop: 10 }}>{planError}</div>}
       </div>
 
       {plan && (

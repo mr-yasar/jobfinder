@@ -219,29 +219,13 @@ export function calculateFitScore(job, profile) {
 // Decision label based on fit score
 export function getDecisionLabel(score) {
   if (score >= 75) {
-    return {
-      label: 'APPLY NOW',
-      color: 'deep-teal',
-      class: 'bg-deep-teal-light text-deep-teal',
-    }
+    return { label: 'APPLY NOW', color: '#059669', emoji: '✅' }
   }
   if (score >= 50) {
-    return {
-      label: 'APPLY + IMPROVE',
-      color: 'signal-amber',
-      class: 'bg-signal-amber-light text-signal-amber',
-    }
+    return { label: 'APPLY + IMPROVE', color: '#D97706', emoji: '⚡' }
   }
   if (score >= 30) {
-    return {
-      label: 'APPLY IF FLEXIBLE',
-      color: 'slate-indigo',
-      class: 'bg-slate-indigo-light text-slate-indigo',
-    }
+    return { label: 'APPLY IF FLEXIBLE', color: '#2563EB', emoji: '💡' }
   }
-  return {
-    label: 'LOW PRIORITY',
-    color: 'rust-red',
-    class: 'bg-rust-red-light text-rust-red',
-  }
+  return { label: 'LOW PRIORITY', color: '#DC2626', emoji: '⚠️' }
 }

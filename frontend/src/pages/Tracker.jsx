@@ -37,7 +37,9 @@ export default function Tracker({ user }) {
       ])
       setApps(Array.isArray(a) ? a : [])
       if (s && s.total !== undefined) setStats(s)
-    } catch {}
+    } catch (err) {
+      setMsg({ type: 'error', text: 'Failed to load applications. Please try again.' })
+    }
     setLoading(false)
   }
 
@@ -116,11 +118,11 @@ export default function Tracker({ user }) {
   )
 
   return (
-    <div>
+    <div style={{ animation: 'fadeInUp 400ms ease-out' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-        <div>
-          <h1 style={{ fontFamily: font.display, fontSize: 28, fontWeight: 700, color: C.ink, letterSpacing: '-0.02em' }}>Application Tracker</h1>
-          <p style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>{apps.length} total applications</p>
+        <div style={css.pageHeader}>
+          <h1 style={css.pageTitle}>Application Tracker</h1>
+          <p style={css.pageSubtitle}>{apps.length} total applications</p>
         </div>
         <button onClick={() => { resetForm(); setShowAdd(!showAdd) }}
           style={{ ...css.btn.primary, display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -240,7 +242,7 @@ export default function Tracker({ user }) {
         <div style={{ ...css.card, padding: 0, overflow: 'hidden' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 130px 100px 120px 80px 90px', gap: 0, padding: '10px 16px', background: '#F8F9FA', borderBottom: `2px solid ${C.border}` }}>
             {['JOB', 'COMPANY', 'SALARY', 'STATUS', 'DATE', 'ACTIONS'].map(h => (
-              <div key={h} style={{ fontSize: 10, fontWeight: 700, color: C.subtle, letterSpacing: '0.08em' }}>{h}</div>
+              <div key={h} style={css.tableHeader}>{h}</div>
             ))}
           </div>
           {filtered.map(app => {
@@ -249,13 +251,13 @@ export default function Tracker({ user }) {
             return (
               <div key={app.id} style={{ display: 'grid', gridTemplateColumns: '1fr 130px 100px 120px 80px 90px', gap: 0, padding: '10px 16px', borderBottom: `1px solid ${C.borderLight}`, alignItems: 'center' }}>
                 <div>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: C.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: C.ink, ...css.truncate }}>
                     {app.url ? <a href={app.url} target="_blank" rel="noopener noreferrer" style={{ color: C.ink, textDecoration: 'none' }}>{app.job_title}</a> : app.job_title}
                   </div>
                   {app.location && <div style={{ fontSize: 10, color: C.subtle, marginTop: 2 }}>{app.location}</div>}
                 </div>
-                <div style={{ fontSize: 11, color: C.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{app.company}</div>
-                <div style={{ fontFamily: font.mono, fontSize: 11, color: C.ink }}>
+                <div style={{ fontSize: 11, color: C.muted, ...css.truncate }}>{app.company}</div>
+                <div style={css.monoValue}>
                   {app.salary_min > 0 ? `${app.salary_min}–${app.salary_max} LPA` : '—'}
                 </div>
                 <div>
@@ -293,7 +295,7 @@ export default function Tracker({ user }) {
               </div>
               <button onClick={() => setInterviewPrep(null)} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: C.muted }}>×</button>
             </div>
-            {interviewPrep.strength_topics.length > 0 && (
+            {interviewPrep.strength_topics?.length > 0 && (
               <div style={{ marginBottom: 16 }}>
                 <div style={{ ...css.statLabel, color: C.teal }}>YOUR STRENGTHS</div>
                 {interviewPrep.strength_topics.map((t, i) => (
@@ -301,7 +303,7 @@ export default function Tracker({ user }) {
                 ))}
               </div>
             )}
-            {interviewPrep.review_topics.length > 0 && (
+            {interviewPrep.review_topics?.length > 0 && (
               <div>
                 <div style={{ ...css.statLabel, color: C.rust }}>REVIEW THESE</div>
                 {interviewPrep.review_topics.map((t, i) => (

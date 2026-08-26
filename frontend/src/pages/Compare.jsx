@@ -55,9 +55,9 @@ export default function Compare({ user }) {
 
   return (
     <div>
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontFamily: font.display, fontSize: 28, fontWeight: 700, color: C.ink, letterSpacing: '-0.02em' }}>Compare Jobs</h1>
-        <p style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>Select 2-3 jobs to compare side by side ({selected.length}/3 selected)</p>
+      <div style={css.pageHeader}>
+        <h1 style={css.pageTitle}>Compare Jobs</h1>
+        <p style={css.pageSubtitle}>Select 2-3 jobs to compare side by side ({selected.length}/3 selected)</p>
       </div>
 
       {selected.length >= 2 && (
@@ -66,7 +66,7 @@ export default function Compare({ user }) {
             <div style={css.sectionTitle}>Comparison</div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: `140px repeat(${selected.length}, 1fr)`, gap: 0 }}>
-            <div style={{ padding: '10px 14px', borderBottom: `1px solid ${C.borderLight}`, fontWeight: 600, fontSize: 11, color: C.subtle }}>METRIC</div>
+            <div style={{ padding: '10px 14px', borderBottom: `1px solid ${C.borderLight}`, ...css.tableHeader }}>METRIC</div>
             {selected.map(j => (
               <div key={j.id} style={{ padding: '10px 14px', borderBottom: `1px solid ${C.borderLight}`, fontWeight: 600, fontSize: 11, color: C.ink }}>
                 {j.title}
@@ -74,7 +74,7 @@ export default function Compare({ user }) {
               </div>
             ))}
 
-            <div style={{ padding: '10px 14px', borderBottom: `1px solid ${C.borderLight}`, fontSize: 11, color: C.muted }}>Fit Score</div>
+            <div style={{ padding: '10px 14px', borderBottom: `1px solid ${C.borderLight}`, ...css.tableHeader }}>Fit Score</div>
             {selected.map(j => {
               const best = Math.max(...selected.map(s => s.fit.score))
               return (
@@ -85,45 +85,45 @@ export default function Compare({ user }) {
               )
             })}
 
-            <div style={{ padding: '10px 14px', borderBottom: `1px solid ${C.borderLight}`, fontSize: 11, color: C.muted }}>Decision</div>
+            <div style={{ padding: '10px 14px', borderBottom: `1px solid ${C.borderLight}`, ...css.tableHeader }}>Decision</div>
             {selected.map(j => {
               const d = dl(j.fit.score)
               const bestScore = Math.max(...selected.map(s => s.fit.score))
               return (
                 <div key={j.id} style={{ padding: '10px 14px', borderBottom: `1px solid ${C.borderLight}` }}>
-                  <span style={{ fontFamily: font.mono, fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 3, background: d.bg + '18', color: d.bg }}>{d.text}</span>
+                  <span style={{ ...css.monoValue, fontFamily: font.mono, fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 3, background: d.bg + '18', color: d.bg }}>{d.text}</span>
                   {j.fit.score === bestScore && selected.length > 1 && <span style={{ marginLeft: 6, fontSize: 9, color: C.teal, fontWeight: 600 }}>BEST</span>}
                 </div>
               )
             })}
 
-            <div style={{ padding: '10px 14px', borderBottom: `1px solid ${C.borderLight}`, fontSize: 11, color: C.muted }}>Salary</div>
+            <div style={{ padding: '10px 14px', borderBottom: `1px solid ${C.borderLight}`, ...css.tableHeader }}>Salary</div>
             {selected.map(j => {
               const bestMax = Math.max(...selected.map(s => s.salary_max || 0))
               return (
-                <div key={j.id} style={{ padding: '10px 14px', fontFamily: font.mono, fontSize: 11, fontWeight: 600, color: C.ink,
+                <div key={j.id} style={{ padding: '10px 14px', ...css.monoValue,
                   borderBottom: j.salary_max === bestMax && selected.length > 1 ? `2px solid ${C.teal}` : `1px solid ${C.borderLight}` }}>
                   {j.salary_min > 0 ? `${j.salary_min}–${j.salary_max} LPA` : '—'}
                 </div>
               )
             })}
 
-            <div style={{ padding: '10px 14px', borderBottom: `1px solid ${C.borderLight}`, fontSize: 11, color: C.muted }}>Location</div>
+            <div style={{ padding: '10px 14px', borderBottom: `1px solid ${C.borderLight}`, ...css.tableHeader }}>Location</div>
             {selected.map(j => (
               <div key={j.id} style={{ padding: '10px 14px', borderBottom: `1px solid ${C.borderLight}`, fontSize: 11, color: C.ink }}>{j.location || 'Remote'}</div>
             ))}
 
-            <div style={{ padding: '10px 14px', borderBottom: `1px solid ${C.borderLight}`, fontSize: 11, color: C.muted }}>Matched Skills</div>
+            <div style={{ padding: '10px 14px', borderBottom: `1px solid ${C.borderLight}`, ...css.tableHeader }}>Matched Skills</div>
             {selected.map(j => (
               <div key={j.id} style={{ padding: '10px 14px', borderBottom: `1px solid ${C.borderLight}`, display: 'flex', flexWrap: 'wrap', gap: 3 }}>
-                {j.fit.matched.map(s => <span key={s} style={{ fontSize: 9, padding: '2px 5px', borderRadius: 3, background: C.tealLight, color: C.teal, fontFamily: font.mono }}>{s}</span>)}
+                {j.fit.matched.map(s => <span key={s} style={css.skillMatched}>{s}</span>)}
               </div>
             ))}
 
-            <div style={{ padding: '10px 14px', fontSize: 11, color: C.muted }}>Missing Skills</div>
+            <div style={{ padding: '10px 14px', ...css.tableHeader }}>Missing Skills</div>
             {selected.map(j => (
               <div key={j.id} style={{ padding: '10px 14px', display: 'flex', flexWrap: 'wrap', gap: 3 }}>
-                {j.fit.missing.map(s => <span key={s} style={{ fontSize: 9, padding: '2px 5px', borderRadius: 3, background: C.rustLight, color: C.rust, fontFamily: font.mono }}>{s}</span>)}
+                {j.fit.missing.map(s => <span key={s} style={css.skillMissing}>{s}</span>)}
               </div>
             ))}
           </div>
@@ -131,7 +131,7 @@ export default function Compare({ user }) {
       )}
 
       {selected.length < 2 && (
-        <div style={{ ...css.card, textAlign: 'center', padding: '32px 20px', marginBottom: 20 }}>
+        <div style={{ ...css.cardSection, textAlign: 'center', padding: '32px 20px' }}>
           <div style={{ fontSize: 13, color: C.muted }}>Select at least 2 jobs from the list below to compare them.</div>
         </div>
       )}
@@ -139,7 +139,7 @@ export default function Compare({ user }) {
       <div style={{ ...css.card, padding: 0, overflow: 'hidden' }}>
         <div style={{ padding: '10px 16px', background: '#F8F9FA', borderBottom: `2px solid ${C.border}`, display: 'grid', gridTemplateColumns: '30px 52px 1fr 130px 100px 72px', gap: 0 }}>
           {['', 'FIT', 'JOB', 'COMPANY', 'SALARY', 'SELECT'].map(h => (
-            <div key={h} style={{ fontSize: 10, fontWeight: 700, color: C.subtle, letterSpacing: '0.08em' }}>{h}</div>
+            <div key={h} style={css.tableHeader}>{h}</div>
           ))}
         </div>
         {scoredJobs.slice(0, 50).map(job => {
@@ -150,9 +150,9 @@ export default function Compare({ user }) {
                 background: isSelected ? C.tealLight : 'transparent' }}>
               <input type="checkbox" checked={isSelected} readOnly style={{ cursor: 'pointer', accentColor: C.teal }} />
               <div><FitDial score={job.fit.score} size={42} showDisclaimer={true} /></div>
-              <div style={{ fontSize: 12, fontWeight: 600, color: C.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{job.title}</div>
-              <div style={{ fontSize: 11, color: C.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{job.company}</div>
-              <div style={{ fontFamily: font.mono, fontSize: 11, fontWeight: 600, color: C.ink }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: C.ink, ...css.truncate }}>{job.title}</div>
+              <div style={{ fontSize: 11, color: C.muted, ...css.truncate }}>{job.company}</div>
+              <div style={{ ...css.monoValue }}>
                 {job.salary_min > 0 ? `${job.salary_min}–${job.salary_max}` : '—'}
               </div>
               <div style={{ fontSize: 10, color: isSelected ? C.teal : C.subtle, fontWeight: 600 }}>{isSelected ? 'SELECTED' : 'PICK'}</div>

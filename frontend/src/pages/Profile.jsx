@@ -3,6 +3,44 @@ import { C, font, css, icons } from '../lib/theme'
 import { apiFetch, apiFetchRaw } from '../lib/api'
 import AutocompleteInput from '../components/AutocompleteInput'
 
+const ROLE_SUGGESTIONS = [
+  'Frontend Developer', 'Backend Developer', 'Full Stack Developer', 'Web Developer', 'Software Engineer', 'Software Developer',
+  'React Developer', 'Angular Developer', 'Vue.js Developer', 'Node.js Developer', 'Python Developer', 'Java Developer',
+  'iOS Developer', 'Android Developer', 'Mobile App Developer', 'Flutter Developer', 'React Native Developer',
+  'UI Developer', 'UI Engineer', 'UX Developer', 'UI/UX Designer', 'Product Designer', 'UX Researcher',
+  'DevOps Engineer', 'Cloud Engineer', 'Site Reliability Engineer', 'Infrastructure Engineer', 'Platform Engineer',
+  'Data Scientist', 'Data Analyst', 'Data Engineer', 'Machine Learning Engineer', 'AI Engineer', 'ML Ops Engineer',
+  'Business Intelligence Analyst', 'Analytics Engineer', 'Quantitative Analyst',
+  'Database Administrator', 'SQL Developer', 'Data Architect',
+  'Cybersecurity Analyst', 'Security Engineer', 'Penetration Tester', 'Security Analyst', 'SOC Analyst',
+  'QA Engineer', 'Quality Assurance Engineer', 'Test Engineer', 'Automation Test Engineer', 'SDET',
+  'Scrum Master', 'Project Manager', 'Product Manager', 'Technical Program Manager', 'Delivery Manager',
+  'Technical Writer', 'Developer Advocate', 'Solutions Architect', 'Solutions Engineer',
+  'Systems Administrator', 'Linux Administrator', 'Network Engineer', 'IT Support Specialist',
+  'Embedded Systems Engineer', 'Firmware Engineer', 'Hardware Engineer', 'VLSI Design Engineer',
+  'Blockchain Developer', 'Web3 Developer', 'Smart Contract Developer',
+  'Game Developer', 'Unity Developer', 'Unreal Engine Developer',
+  'AR/VR Developer', '3D Artist', 'Technical Artist',
+  'Site Manager', 'IT Manager', 'Engineering Manager', 'CTO', 'VP of Engineering',
+  'Release Engineer', 'Build Engineer', 'Configuration Manager',
+  'CAD Designer', 'Mechanical Design Engineer', 'Electronics Engineer',
+  'Content Strategist', 'SEO Specialist', 'Digital Marketing Specialist',
+  'Growth Hacker', 'Product Analyst', 'Business Analyst',
+  'Technical Support Engineer', 'Customer Success Manager',
+  'ERP Consultant', 'CRM Developer', 'Salesforce Developer',
+  'SAP Consultant', 'ServiceNow Developer',
+  'AI Prompt Engineer', 'LLM Engineer', 'Generative AI Engineer',
+  'Robotics Engineer', 'Autonomous Vehicle Engineer',
+  'Cloud Architect', 'AWS Solutions Architect', 'Azure Solutions Architect', 'GCP Architect',
+  'Kubernetes Engineer', 'Docker Specialist', 'Terraform Engineer',
+  'Vue Developer', 'Svelte Developer', 'Next.js Developer', 'Nuxt.js Developer',
+  'Django Developer', 'Flask Developer', 'FastAPI Developer', 'Spring Boot Developer',
+  'Laravel Developer', 'Ruby on Rails Developer', 'PHP Developer', '.NET Developer', 'C# Developer',
+  'Go Developer', 'Rust Developer', 'TypeScript Developer', 'Swift Developer', 'Kotlin Developer',
+  'Graphics Programmer', 'Computer Vision Engineer', 'NLP Engineer', 'Speech Recognition Engineer',
+  'Quantitative Developer', 'FinTech Developer', 'HealthTech Developer',
+]
+
 const SKILL_SUGGESTIONS = [
   'javascript', 'typescript', 'python', 'java', 'c++', 'c#', 'go', 'rust', 'ruby', 'swift', 'kotlin',
   'react', 'vue', 'angular', 'svelte', 'next.js', 'node.js', 'express', 'django', 'flask', 'fastapi',
@@ -88,10 +126,10 @@ export default function Profile({ user }) {
   const needsReview = (k) => { const v = form[k]; return !v || v === '' || (Array.isArray(v) && v.length === 0) }
 
   return (
-    <div style={{ maxWidth: 660 }}>
-      <div style={{ marginBottom: 28 }}>
-        <h1 style={{ fontFamily: font.display, fontSize: 28, fontWeight: 700, color: C.ink, letterSpacing: '-0.02em' }}>Profile</h1>
-        <p style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>Your skills and experience — powers all scoring and recommendations</p>
+    <div style={{ maxWidth: 660, animation: 'fadeInUp 400ms ease-out' }}>
+      <div style={css.pageHeader}>
+        <h1 style={css.pageTitle}>Profile</h1>
+        <p style={css.pageSubtitle}>Your skills and experience — powers all scoring and recommendations</p>
       </div>
 
       {msg && (
@@ -102,7 +140,7 @@ export default function Profile({ user }) {
       )}
 
       {/* Resume upload card */}
-      <div style={{ ...css.card, marginBottom: 16 }}>
+      <div style={css.cardSection}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
           {icons.upload(C.teal)}
           <span style={{ fontFamily: font.display, fontSize: 16, fontWeight: 700, color: C.ink }}>Resume Parser</span>
@@ -184,34 +222,43 @@ export default function Profile({ user }) {
               ['Portfolio URL', 'portfolio', 'https://yoursite.com'],
             ].map(([label, key, ph]) => (
               <div key={key} style={{ marginBottom: 16 }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: C.ink, marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <label style={{ ...css.formLabel, display: 'flex', alignItems: 'center', gap: 6 }}>
                   {label} {needsReview(key) && <span style={{ fontSize: 10, color: C.amber, textTransform: 'none', letterSpacing: 0 }}>needs review</span>}
                 </label>
-                <input type="text" value={form[key] || ''} onChange={e => setForm({ ...form, [key]: e.target.value })} placeholder={ph}
-                  style={{ width: '100%', padding: '10px 14px', border: `1px solid ${C.border}`, borderRadius: 6, fontSize: 14, color: C.ink, outline: 'none', background: 'white' }} />
+                {key === 'target_role' ? (
+                  <AutocompleteInput
+                    value={form[key] || ''} onChange={v => setForm({ ...form, [key]: v })}
+                    onSelect={v => setForm({ ...form, [key]: v })}
+                    suggestions={ROLE_SUGGESTIONS}
+                    placeholder={ph}
+                  />
+                ) : (
+                  <input type="text" value={form[key] || ''} onChange={e => setForm({ ...form, [key]: e.target.value })} placeholder={ph}
+                    style={css.input} />
+                )}
               </div>
             ))}
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 16 }}>
               <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: C.ink, marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Experience Level</label>
+                <label style={css.formLabel}>Experience Level</label>
                 <select value={form.experience_level} onChange={e => setForm({ ...form, experience_level: e.target.value })}
-                  style={{ width: '100%', padding: '10px 14px', border: `1px solid ${C.border}`, borderRadius: 6, fontSize: 14, color: C.ink, background: 'white' }}>
+                  style={css.input}>
                   <option value="">Select</option>
                   {LEVELS.map(l => <option key={l} value={l}>{l}</option>)}
                 </select>
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: C.ink, marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Work Mode</label>
+                <label style={css.formLabel}>Work Mode</label>
                 <select value={form.work_mode} onChange={e => setForm({ ...form, work_mode: e.target.value })}
-                  style={{ width: '100%', padding: '10px 14px', border: `1px solid ${C.border}`, borderRadius: 6, fontSize: 14, color: C.ink, background: 'white' }}>
+                  style={css.input}>
                   {MODES.map(m => <option key={m} value={m}>{m}</option>)}
                 </select>
               </div>
             </div>
 
             <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: C.ink, marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              <label style={{ ...css.formLabel, display: 'flex', alignItems: 'center', gap: 6 }}>
                 Skills * {needsReview('skills') && <span style={{ fontSize: 10, color: C.amber, textTransform: 'none', letterSpacing: 0 }}>at least 1 required</span>}
               </label>
               <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
@@ -222,7 +269,7 @@ export default function Profile({ user }) {
                   placeholder="Type a skill and select or press Enter"
                   style={{ flex: 1 }}
                 />
-                <button onClick={addSkill} style={{ padding: '10px 18px', background: C.indigo, color: 'white', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Add</button>
+                <button onClick={addSkill} style={css.btn.secondary}>Add</button>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                 {form.skills.map(s => (
@@ -235,14 +282,14 @@ export default function Profile({ user }) {
             </div>
 
             <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: C.ink, marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              <label style={{ ...css.formLabel, display: 'flex', alignItems: 'center', gap: 6 }}>
                 Projects {needsReview('projects') && <span style={{ fontSize: 10, color: C.subtle, textTransform: 'none', letterSpacing: 0 }}>optional but helps your score</span>}
               </label>
               <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
                 <input type="text" value={projectInput} onChange={e => setProjectInput(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), addProject())}
-                  placeholder="e.g. E-commerce app, Chatbot, Portfolio site" style={{ flex: 1, padding: '10px 14px', border: `1px solid ${C.border}`, borderRadius: 6, fontSize: 14, color: C.ink, outline: 'none' }} />
-                <button onClick={addProject} style={{ padding: '10px 18px', background: C.indigo, color: 'white', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Add</button>
+                  placeholder="e.g. E-commerce app, Chatbot, Portfolio site" style={{ ...css.input, flex: 1 }} />
+                <button onClick={addProject} style={css.btn.secondary}>Add</button>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                 {(form.projects || []).map(p => (
