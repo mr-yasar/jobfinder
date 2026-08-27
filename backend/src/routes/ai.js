@@ -1,6 +1,8 @@
 import { calculateATSScore } from '../services/atsScore.js'
 import { generateCoverLetter } from '../services/coverLetter.js'
 import { generateInterviewQuestions, evaluateAnswer } from '../services/mockInterview.js'
+import { cacheGet, cacheSet, TTL } from '../lib/cache.js'
+
 import { scoreLinkedIn } from '../services/linkedinScore.js'
 import { getSalaryBenchmark } from '../services/salaryBenchmark.js'
 import { getCertificationRoadmap } from '../services/certifications.js'
@@ -116,7 +118,18 @@ User profile context: Target role: ${profile?.target_role || 'not set'}, Skills:
           return res.status(400).json({ error: 'Invalid experience' })
         }
       }
-      res.json(await scoreLinkedIn({ headline, summary, experience, skills, education }))
+
+      const crypto = await import('crypto')
+      const payloadString = JSON.stringify({ headline, summary, experience, skills, education })
+      const payloadHash = crypto.createHash('md5').update(payloadString.trim().toLowerCase()).digest('hex')
+      const cacheKey = `linkedin:${payloadHash}`
+      
+      const cached = cacheGet(cacheKey)
+      if (cached) return res.json(cached)
+
+      const result = await scoreLinkedIn({ headline, summary, experience, skills, education })
+      cacheSet(cacheKey, result, TTL.AI_RESULT)
+      res.json(result)
     } catch (err) { console.error('LinkedIn score error:', err); res.status(500).json({ error: 'Failed to score LinkedIn profile' }) }
   })
 

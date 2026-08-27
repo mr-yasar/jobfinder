@@ -15,12 +15,25 @@ export async function apiFetch(url, opts = {}) {
   if (_accessToken) {
     headers['Authorization'] = `Bearer ${_accessToken}`
   }
-  const res = await fetch(url, { ...opts, headers })
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error(body.error || `Request failed (${res.status})`)
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 20000)
+  const signal = opts.signal || controller.signal
+
+  try {
+    const res = await fetch(url, { ...opts, headers, signal })
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}))
+      throw new Error(body.error || `Request failed (${res.status})`)
+    }
+    return await res.json().catch(() => { throw new Error('Invalid response from server') })
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw new Error('Request timed out. Please try again.')
+    }
+    throw err
+  } finally {
+    clearTimeout(timeoutId)
   }
-  return res.json().catch(() => { throw new Error('Invalid response from server') })
 }
 
 export async function apiFetchRaw(url, opts = {}) {
@@ -28,7 +41,15 @@ export async function apiFetchRaw(url, opts = {}) {
   if (_accessToken) {
     headers['Authorization'] = `Bearer ${_accessToken}`
   }
-  return fetch(url, { ...opts, headers })
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 20000)
+  const signal = opts.signal || controller.signal
+
+  try {
+    return await fetch(url, { ...opts, headers, signal })
+  } finally {
+    clearTimeout(timeoutId)
+  }
 }
 
 export function safeUrl(url) {

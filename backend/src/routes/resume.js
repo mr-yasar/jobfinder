@@ -41,7 +41,17 @@ export default function resumeRoutes(app, { supabase, rateLimit, requireAuth }) 
       if (!resumeText) return res.status(400).json({ error: 'resumeText required' })
       if (typeof resumeText !== 'string') return res.status(400).json({ error: 'resumeText must be a string' })
       if (resumeText.length > 15000) return res.status(400).json({ error: 'Resume text too long (max 15,000 characters)' })
+      
+      const crypto = await import('crypto')
+      const normalizedRole = (role || '').trim().toLowerCase()
+      const textHash = crypto.createHash('md5').update(`${resumeText.substring(0, 5000)}:${normalizedRole}`).digest('hex')
+      const cacheKey = `roast:${textHash}`
+      
+      const cached = cacheGet(cacheKey)
+      if (cached) return res.json(cached)
+
       const result = await roastResume({ resumeText, role })
+      cacheSet(cacheKey, result, TTL.AI_RESULT)
       res.json(result)
     } catch (err) { console.error('Resume roast error:', err); res.status(500).json({ error: 'Failed to roast resume' }) }
   })

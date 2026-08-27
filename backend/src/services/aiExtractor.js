@@ -1,3 +1,5 @@
+import { runWithConcurrencyLimit } from '../lib/concurrency.js'
+
 const GROQ_API = 'https://api.groq.com/openai/v1/chat/completions'
 const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent'
 
@@ -22,71 +24,88 @@ Rules:
 - Return ONLY the JSON object, no explanation.`
 
 export async function extractProfileWithAI(resumeText) {
-  const providers = [
-    { name: 'groq', fn: extractWithGroq },
-    { name: 'gemini', fn: extractWithGemini },
-  ]
+  return runWithConcurrencyLimit(async () => {
+    const providers = [
+      { name: 'groq', fn: extractWithGroq },
+      { name: 'gemini', fn: extractWithGemini },
+    ]
 
-  for (const provider of providers) {
-    try {
-      const result = await provider.fn(resumeText)
-      return { ...result, _provider: provider.name, _confidence: 'AI-extracted' }
-    } catch (err) {
-      console.warn(`${provider.name} extraction failed:`, err.message)
-      continue
+    for (const provider of providers) {
+      try {
+        const result = await provider.fn(resumeText)
+        return { ...result, _provider: provider.name, _confidence: 'AI-extracted' }
+      } catch (err) {
+        console.warn(`${provider.name} extraction failed:`, err.message)
+        continue
+      }
     }
-  }
 
-  throw new Error('AI extraction unavailable. Please enter your profile manually.')
+    throw new Error('AI extraction unavailable. Please enter your profile manually.')
+  })
 }
 
 async function extractWithGroq(text) {
   const apiKey = process.env.GROQ_API_KEY
   if (!apiKey) throw new Error('No GROQ_API_KEY')
 
-  const res = await fetch(GROQ_API, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: 'llama-3.1-8b-instant',
-      messages: [
-        { role: 'system', content: SYSTEM_PROMPT },
-        { role: 'user', content: `Extract structured profile from this resume:\n\n${text.substring(0, 6000)}` },
-      ],
-      temperature: 0.1,
-      max_tokens: 2000,
-    }),
-  })
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 15000)
+  try {
+    const res = await fetch(GROQ_API, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'llama-3.1-8b-instant',
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content: `Extract structured profile from this resume:\n\n${text.substring(0, 6000)}` },
+        ],
+        temperature: 0.1,
+        max_tokens: 2000,
+      }),
+      signal: controller.signal,
+    })
 
-  if (!res.ok) throw new Error(`Groq API error: ${res.status}`)
+    if (!res.ok) throw new Error(`Groq API error: ${res.status}`)
 
-  const data = await res.json()
-  const content = data.choices[0]?.message?.content
-  return parseJSON(content)
+    const data = await res.json()
+    const content = data.choices[0]?.message?.content
+    return parseJSON(content)
+  } finally {
+    clearTimeout(timeoutId)
+  }
 }
 
 async function extractWithGemini(text) {
   const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) throw new Error('No GEMINI_API_KEY')
 
-  const res = await fetch(`${GEMINI_API}?key=${apiKey}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: `${SYSTEM_PROMPT}\n\nResume text:\n${text.substring(0, 6000)}` }] }],
-      generationConfig: { temperature: 0.1, maxOutputTokens: 2000 },
-    }),
-  })
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 15000)
+  try {
+    const res = await fetch(`${GEMINI_API}?key=${apiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: `${SYSTEM_PROMPT}\n\nResume text:\n${text.substring(0, 6000)}` }] }],
+        generationConfig: { temperature: 0.1, maxOutputTokens: 2000 },
+      }),
+      signal: controller.signal,
+    })
 
-  if (!res.ok) throw new Error(`Gemini API error: ${res.status}`)
+    if (!res.ok) throw new Error(`Gemini API error: ${res.status}`)
 
-  const data = await res.json()
-  const content = data.candidates?.[0]?.content?.parts?.[0]?.text
-  return parseJSON(content)
+    const data = await res.json()
+    const content = data.candidates?.[0]?.content?.parts?.[0]?.text
+    return parseJSON(content)
+  } finally {
+    clearTimeout(timeoutId)
+  }
 }
+
 
 function parseJSON(text) {
   const cleaned = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()

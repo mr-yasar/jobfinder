@@ -35,12 +35,27 @@ if (process.env.NODE_ENV !== 'production') {
   })
 }
 
-// --- Rate Limiting (database-backed) ---
+// --- Rate Limiting (database-backed with in-memory cache) ---
+const rateLimitCache = new Map()
+
 function rateLimit(windowMs = 60000, max = 30) {
   return async (req, res, next) => {
     const key = `${req.ip}:${req.path}`
-    const now = new Date()
-    const windowStart = new Date(now.getTime() - windowMs).toISOString()
+    const now = Date.now()
+    const windowStart = new Date(now - windowMs).toISOString()
+
+    // Short-circuit: check if local memory cache indicates user is already rate-limited
+    const cached = rateLimitCache.get(key)
+    if (cached && now < cached.expiresAt) {
+      if (cached.count > max) {
+        const remaining = 0
+        const resetTime = Math.ceil(cached.expiresAt / 1000)
+        res.set('X-RateLimit-Limit', String(max))
+        res.set('X-RateLimit-Remaining', String(remaining))
+        res.set('X-RateLimit-Reset', String(resetTime))
+        return res.status(429).json({ error: 'Too many requests. Please wait a moment and try again.' })
+      }
+    }
 
     try {
       const { data, error } = await supabase
@@ -55,7 +70,7 @@ function rateLimit(windowMs = 60000, max = 30) {
       }
 
       let count = 1
-      let startTime = now.toISOString()
+      let startTime = new Date(now).toISOString()
 
       if (data) {
         const entryStart = new Date(data.start_time)
@@ -63,7 +78,7 @@ function rateLimit(windowMs = 60000, max = 30) {
           // Reset window
           const { error: upsertError } = await supabase
             .from('rate_limits')
-            .upsert({ key, count: 1, start_time: now.toISOString() })
+            .upsert({ key, count: 1, start_time: new Date(now).toISOString() })
           if (upsertError) console.error('Rate limit reset error:', upsertError.message)
         } else {
           // Increment count
@@ -79,14 +94,18 @@ function rateLimit(windowMs = 60000, max = 30) {
         // Create new entry
         const { error: insertError } = await supabase
           .from('rate_limits')
-          .insert({ key, count: 1, start_time: now.toISOString() })
+          .insert({ key, count: 1, start_time: new Date(now).toISOString() })
         if (insertError) console.error('Rate limit insert error:', insertError.message)
       }
+
+      const expiresAt = new Date(startTime).getTime() + windowMs
+      // Sync local memory cache
+      rateLimitCache.set(key, { count, expiresAt })
 
       const remaining = Math.max(0, max - count)
       res.set('X-RateLimit-Limit', String(max))
       res.set('X-RateLimit-Remaining', String(remaining))
-      res.set('X-RateLimit-Reset', String(Math.ceil((new Date(startTime).getTime() + windowMs) / 1000)))
+      res.set('X-RateLimit-Reset', String(Math.ceil(expiresAt / 1000)))
 
       if (count > max) {
         return res.status(429).json({ error: 'Too many requests. Please wait a moment and try again.' })
