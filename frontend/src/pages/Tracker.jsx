@@ -121,7 +121,7 @@ export default function Tracker({ user }) {
     <div style={{ animation: 'fadeInUp 400ms ease-out' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
         <div style={css.pageHeader}>
-          <h1 style={css.pageTitle}>Application Tracker</h1>
+          <h1 style={css.pageTitle}>📌 Application Tracker</h1>
           <p style={css.pageSubtitle}>{apps.length} total applications</p>
         </div>
         <button onClick={() => { resetForm(); setShowAdd(!showAdd) }}
@@ -140,18 +140,19 @@ export default function Tracker({ user }) {
 
       {/* Stats */}
       {stats && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 12, marginBottom: 20 }}>
+        <div className="stagger-children" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 12, marginBottom: 20 }}>
           {[
-            { label: 'TOTAL', value: stats.total },
-            { label: 'INTERVIEWS', value: stats.byStatus?.interview || 0 },
-            { label: 'OFFERS', value: stats.byStatus?.offer || 0 },
-            { label: 'REJECTED', value: stats.byStatus?.rejected || 0 },
-            { label: 'RESPONSE RATE', value: `${stats.responseRate}%` },
-            { label: 'INTERVIEW RATE', value: `${stats.interviewRate}%` },
+            { label: 'Total', value: stats.total, icon: '📊' },
+            { label: 'Interviews', value: stats.byStatus?.interview || 0, icon: '🎙️' },
+            { label: 'Offers', value: stats.byStatus?.offer || 0, icon: '🏆' },
+            { label: 'Rejected', value: stats.byStatus?.rejected || 0, icon: '❌' },
+            { label: 'Response Rate', value: `${stats.responseRate}%`, icon: '📨' },
+            { label: 'Interview Rate', value: `${stats.interviewRate}%`, icon: '✅' },
           ].map(s => (
-            <div key={s.label} style={{ ...css.card, padding: '14px 16px', textAlign: 'center' }}>
+            <div key={s.label} className="card-lift" style={{ ...css.card, padding: '14px 16px', textAlign: 'center' }}>
+              <div style={{ fontSize: 18, marginBottom: 4 }}>{s.icon}</div>
               <div style={css.statLabel}>{s.label}</div>
-              <div style={{ fontFamily: font.mono, fontSize: 22, fontWeight: 700, color: C.ink }}>{s.value}</div>
+              <div style={{ fontFamily: font.mono, fontSize: 20, fontWeight: 700, color: C.ink }}>{s.value}</div>
             </div>
           ))}
         </div>
@@ -227,11 +228,12 @@ export default function Tracker({ user }) {
 
       {/* Application list */}
       {filtered.length === 0 ? (
-        <div style={{ ...css.card, textAlign: 'center', padding: '48px 20px' }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: C.ink, marginBottom: 6 }}>
+        <div style={{ ...css.card, textAlign: 'center', padding: '48px 20px', animation: 'fadeInUp 400ms ease-out' }}>
+          <div className="empty-state-icon">{apps.length === 0 ? '📌' : '🔍'}</div>
+          <div className="empty-state-title">
             {apps.length === 0 ? 'No applications tracked yet' : `No ${filter} applications`}
           </div>
-          <div style={{ fontSize: 13, color: C.muted, marginBottom: 16 }}>
+          <div className="empty-state-desc">
             {apps.length === 0 ? 'Start tracking your job applications to see your progress and get personalized insights.' : 'Try a different filter or add a new application.'}
           </div>
           {apps.length === 0 && (

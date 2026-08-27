@@ -23,7 +23,11 @@ export default function JobAlertDigest() {
   if (loading) {
     return (
       <div style={{ maxWidth: 700, animation: 'fadeInUp 400ms ease-out' }}>
-        <h1 style={{ fontFamily: font.display, fontSize: 24, fontWeight: 700, color: '#0F172A', marginBottom: 20 }}>Job Alert Digest</h1>
+        <div style={{ ...css.pageHeader, borderLeft: `3px solid ${C.teal}`, paddingLeft: 12, marginBottom: 20 }}>
+          <div style={{ fontSize: 9, fontWeight: 700, color: C.teal, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 4 }}>DISCOVER &gt; Alerts</div>
+          <h1 style={css.pageTitle}>📨 Job Alert Digest</h1>
+          <p style={{ fontSize: 13, color: '#64748B' }}>Your weekly job market snapshot</p>
+        </div>
         <div style={{ ...css.card, textAlign: 'center', padding: 40 }}>
           <div style={{ fontSize: 13, color: '#64748B' }}>Loading your digest...</div>
         </div>
@@ -34,11 +38,15 @@ export default function JobAlertDigest() {
   if (!digest) {
     return (
       <div style={{ maxWidth: 700, animation: 'fadeInUp 400ms ease-out' }}>
-        <h1 style={{ fontFamily: font.display, fontSize: 24, fontWeight: 700, color: '#0F172A', marginBottom: 4 }}>Job Alert Digest</h1>
-        <p style={{ fontSize: 13, color: '#64748B', marginBottom: 24 }}>No digest available. Set up job alerts first.</p>
-        <div style={{ ...css.card, textAlign: 'center', padding: 40 }}>
-          <div style={{ fontSize: 32, marginBottom: 8 }}>📭</div>
-          <div style={{ fontSize: 13, color: '#64748B' }}>No alerts configured yet. Check back later!</div>
+        <div style={{ ...css.pageHeader, borderLeft: `3px solid ${C.teal}`, paddingLeft: 12, marginBottom: 20 }}>
+          <div style={{ fontSize: 9, fontWeight: 700, color: C.teal, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 4 }}>DISCOVER &gt; Alerts</div>
+          <h1 style={css.pageTitle}>📨 Job Alert Digest</h1>
+          <p style={{ fontSize: 13, color: '#64748B' }}>No digest available. Set up job alerts first.</p>
+        </div>
+        <div className="empty-state-card">
+          <div className="empty-state-icon">📭</div>
+          <div className="empty-state-title">No Alerts Configured Yet</div>
+          <div className="empty-state-desc">Set up search filters and alerts in settings to generate your first job alert digest.</div>
         </div>
       </div>
     )
@@ -46,8 +54,11 @@ export default function JobAlertDigest() {
 
   return (
     <div style={{ maxWidth: 700, animation: 'fadeInUp 400ms ease-out' }}>
-      <h1 style={{ fontFamily: font.display, fontSize: 24, fontWeight: 700, color: '#0F172A', marginBottom: 4 }}>Job Alert Digest</h1>
-      <p style={{ fontSize: 13, color: '#64748B', marginBottom: 24 }}>Your weekly job market snapshot</p>
+      <div style={{ ...css.pageHeader, borderLeft: `3px solid ${C.teal}`, paddingLeft: 12, marginBottom: 24 }}>
+        <div style={{ fontSize: 9, fontWeight: 700, color: C.teal, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 4 }}>DISCOVER &gt; Alerts</div>
+        <h1 style={css.pageTitle}>📨 Job Alert Digest</h1>
+        <p style={{ fontSize: 13, color: '#64748B' }}>Your weekly job market snapshot</p>
+      </div>
 
       {digest.summary && (
         <div style={{ ...css.card, marginBottom: 16, background: 'linear-gradient(135deg, #EFF6FF, #DBEAFE)', border: '1px solid #BFDBFE' }}>

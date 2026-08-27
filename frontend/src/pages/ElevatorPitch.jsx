@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { C, font, css } from '../lib/theme'
 import { apiFetch } from '../lib/api'
+import useRateLimit from '../lib/useRateLimit'
+import { aiCache } from '../lib/aiCache'
 
 export default function ElevatorPitch() {
   const [form, setForm] = useState({ name: '', role: '', skills: '', experience: '', achievements: '', targetCompany: '' })
@@ -8,20 +10,35 @@ export default function ElevatorPitch() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const generate = async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const data = await apiFetch('/api/pitch/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      })
-      setResult(data)
-    } catch (err) {
-      setError(err.message || 'Failed to generate pitch')
+  const { canCall, call, secondsLeft } = useRateLimit(30000)
+
+  const generate = () => {
+    if (!form.name || !form.role) return
+
+    const cacheKey = aiCache.key({ type: 'elevator-pitch', ...form })
+    const cachedData = aiCache.get(cacheKey)
+    if (cachedData) {
+      setResult(cachedData)
+      setError('')
+      return
     }
-    setLoading(false)
+
+    call(async () => {
+      setLoading(true)
+      setError('')
+      try {
+        const data = await apiFetch('/api/pitch/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(form),
+        })
+        setResult(data)
+        aiCache.set(cacheKey, data)
+      } catch (err) {
+        setError(err.message || 'Failed to generate pitch')
+      }
+      setLoading(false)
+    })
   }
 
   if (result) {
@@ -78,8 +95,11 @@ export default function ElevatorPitch() {
 
   return (
     <div style={{ maxWidth: 500, animation: 'fadeInUp 400ms ease-out' }}>
-      <h1 style={{ fontFamily: font.display, fontSize: 24, fontWeight: 700, color: '#0F172A', marginBottom: 4 }}>Elevator Pitch Generator</h1>
-      <p style={{ fontSize: 13, color: '#64748B', marginBottom: 24 }}>Create compelling pitches for networking events and interviews</p>
+      <div style={{ ...css.pageHeader, borderLeft: `3px solid ${C.teal}`, paddingLeft: 12, marginBottom: 24 }}>
+        <div style={{ fontSize: 9, fontWeight: 700, color: C.teal, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 4 }}>BUILD &gt; Elevator Pitch</div>
+        <h1 style={css.pageTitle}>🎤 Elevator Pitch Generator</h1>
+        <p style={{ fontSize: 13, color: '#64748B' }}>Create compelling pitches for networking events and interviews</p>
+      </div>
       <div style={css.card}>
         {[
           { key: 'name', label: 'Your Name', placeholder: 'e.g. Priya Sharma' },
@@ -99,10 +119,24 @@ export default function ElevatorPitch() {
           </div>
         ))}
         {error && <div style={{ padding: '10px 14px', borderRadius: 6, background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', fontSize: 12, marginBottom: 14 }}>{error}</div>}
-        <button onClick={generate} disabled={loading || !form.name || !form.role} className="btn-primary" style={{ width: '100%' }}>
+        <button
+          onClick={generate}
+          disabled={loading || !form.name || !form.role || !canCall}
+          className={`btn-primary ${!canCall ? 'btn-cooldown' : ''}`}
+          style={{ width: '100%' }}
+        >
           {loading ? 'Generating Pitches...' : 'Generate Elevator Pitches'}
+          {!canCall && <span className="rate-badge">⏳ {secondsLeft}s</span>}
         </button>
       </div>
+
+      {!result && !loading && (
+        <div className="empty-state-card">
+          <div className="empty-state-icon">📣</div>
+          <div className="empty-state-title">No Pitches Generated Yet</div>
+          <div className="empty-state-desc">Input your profile name, target role, and achievements above to draft a custom elevator pitch structure.</div>
+        </div>
+      )}
     </div>
   )
 }

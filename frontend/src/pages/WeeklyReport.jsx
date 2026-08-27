@@ -1,14 +1,19 @@
 import { useState, useEffect } from 'react'
 import { C, font, css } from '../lib/theme'
 import { apiFetch } from '../lib/api'
+import useRateLimit from '../lib/useRateLimit'
 
 export default function WeeklyReport() {
   const [report, setReport] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => { loadReport() }, [])
+  const { canCall, call, secondsLeft } = useRateLimit(30000)
 
-  const loadReport = async () => {
+  useEffect(() => {
+    loadReportSilently()
+  }, [])
+
+  const loadReportSilently = async () => {
     try {
       const data = await apiFetch('/api/weekly/report')
       setReport(data)
@@ -16,13 +21,25 @@ export default function WeeklyReport() {
     setLoading(false)
   }
 
+  const loadReport = () => {
+    call(async () => {
+      setLoading(true)
+      try {
+        const data = await apiFetch('/api/weekly/report')
+        setReport(data)
+      } catch {}
+      setLoading(false)
+    })
+  }
+
   if (loading) return <div style={{ padding: 40, textAlign: 'center', color: '#64748B' }}>Generating weekly report...</div>
   if (!report) return <div style={{ padding: 40, textAlign: 'center', color: '#64748B' }}>No report data available.</div>
 
   return (
     <div style={{ maxWidth: 600, animation: 'fadeInUp 400ms ease-out' }}>
-      <div style={{ marginBottom: 20 }}>
-        <h1 style={{ fontFamily: font.display, fontSize: 24, fontWeight: 700, color: '#0F172A' }}>Weekly Report</h1>
+      <div style={{ ...css.pageHeader, borderLeft: `3px solid ${C.indigo}`, paddingLeft: 12, marginBottom: 20 }}>
+        <div style={{ fontSize: 9, fontWeight: 700, color: C.indigo, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 4 }}>PREPARE &gt; Report</div>
+        <h1 style={css.pageTitle}>📅 Weekly Report</h1>
         <p style={{ fontSize: 13, color: '#64748B' }}>{report.week || 'This week'}'s job search summary</p>
       </div>
 
@@ -90,8 +107,14 @@ export default function WeeklyReport() {
         </div>
       )}
 
-      <button onClick={loadReport} className="btn-ghost" style={{ width: '100%' }}>
-        Regenerate Report
+      <button 
+        onClick={loadReport} 
+        disabled={loading || !canCall} 
+        className={`btn-ghost ${!canCall ? 'btn-cooldown' : ''}`}
+        style={{ width: '100%' }}
+      >
+        {loading ? 'Regenerating...' : 'Regenerate Report'}
+        {!canCall && <span className="rate-badge">⏳ {secondsLeft}s</span>}
       </button>
     </div>
   )

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { C, font, css } from '../lib/theme'
 import { apiFetch } from '../lib/api'
+import useRateLimit from '../lib/useRateLimit'
+import { aiCache } from '../lib/aiCache'
 
 export default function CoverLetter() {
   const [jobTitle, setJobTitle] = useState('')
@@ -10,19 +12,38 @@ export default function CoverLetter() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const generate = async () => {
+  const { canCall, call, secondsLeft } = useRateLimit(30000)
+
+  const handleGenerate = () => {
     if (!jobTitle.trim() || !company.trim()) return
-    setLoading(true); setLetter(''); setError('')
-    try {
-      const data = await apiFetch('/api/cover-letter/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ job_title: jobTitle, company, jd_text: jdText }),
-      })
-      if (data.error) setError(data.error)
-      else setLetter(data.letter || '')
-    } catch { setError('Connection failed — is backend running?') }
-    setLoading(false)
+
+    const cacheKey = aiCache.key({ type: 'cover-letter', jobTitle, company, jdText })
+    const cachedData = aiCache.get(cacheKey)
+    if (cachedData) {
+      setLetter(cachedData)
+      setError('')
+      return
+    }
+
+    call(async () => {
+      setLoading(true); setLetter(''); setError('')
+      try {
+        const data = await apiFetch('/api/cover-letter/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ job_title: jobTitle, company, jd_text: jdText }),
+        })
+        if (data.error) {
+          setError(data.error)
+        } else {
+          setLetter(data.letter || '')
+          aiCache.set(cacheKey, data.letter || '')
+        }
+      } catch {
+        setError('Connection failed — is backend running?')
+      }
+      setLoading(false)
+    })
   }
 
   const copyToClipboard = () => {
@@ -33,9 +54,10 @@ export default function CoverLetter() {
 
   return (
     <div style={{ maxWidth: 640, animation: 'fadeInUp 400ms ease-out' }}>
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontFamily: font.display, fontSize: 24, fontWeight: 700, color: C.ink, marginBottom: 4 }}>Cover Letter Builder</h1>
-        <p style={{ fontSize: 13, color: C.muted }}>AI-generated cover letter tailored to the specific job</p>
+      <div style={{ ...css.pageHeader, borderLeft: `3px solid ${C.teal}`, paddingLeft: 12, marginBottom: 24 }}>
+        <div style={{ fontSize: 9, fontWeight: 700, color: C.teal, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 4 }}>BUILD &gt; Cover Letter</div>
+        <h1 style={css.pageTitle}>✉️ Cover Letter Builder</h1>
+        <p style={css.pageSubtitle}>AI-generated cover letter tailored to the specific job</p>
       </div>
 
       <div style={css.card}>
@@ -59,13 +81,26 @@ export default function CoverLetter() {
             style={{ width: '100%', padding: '10px 12px', border: `1px solid ${C.border}`, borderRadius: 6, fontSize: 13, color: C.ink, outline: 'none', resize: 'vertical', lineHeight: 1.6, fontFamily: font.body }} />
         </div>
 
-        <button onClick={generate} disabled={loading || !jobTitle.trim() || !company.trim()} className="btn-primary">
+        <button
+          onClick={handleGenerate}
+          disabled={loading || !jobTitle.trim() || !company.trim() || !canCall}
+          className={`btn-primary ${!canCall ? 'btn-cooldown' : ''}`}
+        >
           {loading ? 'Generating...' : 'Generate Cover Letter'}
+          {!canCall && <span className="rate-badge">⏳ {secondsLeft}s</span>}
         </button>
       </div>
 
       {error && (
         <div style={{ background: C.rustLight, border: `1px solid ${C.rust}40`, color: C.rust, padding: '12px 16px', borderRadius: 6, fontSize: 13, marginTop: 16 }}>{error}</div>
+      )}
+
+      {!letter && !loading && (
+        <div className="empty-state-card">
+          <div className="empty-state-icon">✉️</div>
+          <div className="empty-state-title">No Cover Letter Generated Yet</div>
+          <div className="empty-state-desc">Fill in the Job Title and Company above, then click generate to get a highly customized cover letter.</div>
+        </div>
       )}
 
       {letter && (

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { C, font, css } from '../lib/theme'
 import { apiFetch } from '../lib/api'
+import useRateLimit from '../lib/useRateLimit'
+import { aiCache } from '../lib/aiCache'
 
 export default function SalaryBenchmark() {
   const [form, setForm] = useState({ role: '', experience: '', location: '', skills: '' })
@@ -8,20 +10,35 @@ export default function SalaryBenchmark() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const benchmark = async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const data = await apiFetch('/api/salary/benchmark', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, experience: Number(form.experience) || 0, skills: form.skills.split(',').map(s => s.trim()).filter(Boolean) }),
-      })
-      setResult(data)
-    } catch (err) {
-      setError(err.message || 'Failed to benchmark salary')
+  const { canCall, call, secondsLeft } = useRateLimit(30000)
+
+  const benchmark = () => {
+    if (!form.role) return
+
+    const cacheKey = aiCache.key({ type: 'salary-benchmark', ...form })
+    const cachedData = aiCache.get(cacheKey)
+    if (cachedData) {
+      setResult(cachedData)
+      setError('')
+      return
     }
-    setLoading(false)
+
+    call(async () => {
+      setLoading(true)
+      setError('')
+      try {
+        const data = await apiFetch('/api/salary/benchmark', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...form, experience: Number(form.experience) || 0, skills: form.skills.split(',').map(s => s.trim()).filter(Boolean) }),
+        })
+        setResult(data)
+        aiCache.set(cacheKey, data)
+      } catch (err) {
+        setError(err.message || 'Failed to benchmark salary')
+      }
+      setLoading(false)
+    })
   }
 
   if (result) {
@@ -62,8 +79,11 @@ export default function SalaryBenchmark() {
 
   return (
     <div style={{ maxWidth: 500, animation: 'fadeInUp 400ms ease-out' }}>
-      <h1 style={{ fontFamily: font.display, fontSize: 24, fontWeight: 700, color: '#0F172A', marginBottom: 4 }}>Salary Benchmark</h1>
-      <p style={{ fontSize: 13, color: '#64748B', marginBottom: 24 }}>Know your worth in the Indian tech market</p>
+      <div style={{ ...css.pageHeader, borderLeft: `3px solid ${C.indigo}`, paddingLeft: 12, marginBottom: 24 }}>
+        <div style={{ fontSize: 9, fontWeight: 700, color: C.indigo, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 4 }}>PREPARE &gt; Salary</div>
+        <h1 style={css.pageTitle}>💰 Salary Benchmark</h1>
+        <p style={{ fontSize: 13, color: '#64748B' }}>Know your worth in the Indian tech market</p>
+      </div>
       <div style={css.card}>
         <div style={{ marginBottom: 14 }}>
           <label style={{ fontSize: 12, fontWeight: 600, color: '#0F172A', marginBottom: 5, display: 'block' }}>Job Role</label>
@@ -91,10 +111,24 @@ export default function SalaryBenchmark() {
           <input value={form.skills} onChange={e => setForm({ ...form, skills: e.target.value })} placeholder="e.g. React, TypeScript" style={css.input} />
         </div>
         {error && <div style={{ padding: '10px 14px', borderRadius: 6, background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', fontSize: 12, marginBottom: 14 }}>{error}</div>}
-        <button onClick={benchmark} disabled={loading || !form.role} className="btn-primary" style={{ width: '100%' }}>
+        <button
+          onClick={benchmark}
+          disabled={loading || !form.role || !canCall}
+          className={`btn-primary ${!canCall ? 'btn-cooldown' : ''}`}
+          style={{ width: '100%' }}
+        >
           {loading ? 'Benchmarking...' : 'Get Salary Data'}
+          {!canCall && <span className="rate-badge">⏳ {secondsLeft}s</span>}
         </button>
       </div>
+
+      {!result && !loading && (
+        <div className="empty-state-card">
+          <div className="empty-state-icon">💵</div>
+          <div className="empty-state-title">No Benchmark Selected</div>
+          <div className="empty-state-desc">Input a target role, years of experience, and location above to retrieve real-time tech market salary metrics.</div>
+        </div>
+      )}
     </div>
   )
 }

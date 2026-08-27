@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react'
+import React, { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/AuthContext'
 import { ToastProvider } from './components/Toast'
@@ -47,10 +47,21 @@ const SignIn = lazy(() => import('./pages/SignIn'))
 const SignUp = lazy(() => import('./pages/SignUp'))
 
 function LoadingScreen() {
+  const [showColdStart, setShowColdStart] = React.useState(false)
+  React.useEffect(() => {
+    const t = setTimeout(() => setShowColdStart(true), 5000)
+    return () => clearTimeout(t)
+  }, [])
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: C.paper, gap: 16 }}>
       <div style={{ width: 40, height: 40, border: `3px solid ${C.border}`, borderTopColor: C.teal, borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
       <div style={{ fontSize: 13, color: C.muted, fontFamily: font.mono }}>Loading...</div>
+      {showColdStart && (
+        <div style={{ maxWidth: 320, textAlign: 'center', padding: '12px 16px', background: C.amberLight, border: `1px solid ${C.amber}30`, borderRadius: 8, animation: 'fadeInUp 400ms ease-out' }}>
+          <div style={{ fontSize: 12, color: C.amber, fontWeight: 600, marginBottom: 4 }}>⏳ Server is waking up</div>
+          <div style={{ fontSize: 11, color: C.muted, lineHeight: 1.5 }}>This may take up to 30 seconds on the first load. The server is starting from sleep mode.</div>
+        </div>
+      )}
     </div>
   )
 }

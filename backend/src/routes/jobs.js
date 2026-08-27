@@ -24,7 +24,16 @@ export default function jobRoutes(app, { supabase, rateLimit, requireAuth }) {
         if (!error) synced += batch.length
         else errors.push(error.message)
       }
-      res.json({ synced, total: jobs.length, errors: errors.slice(0, 5) })
+      // Prune jobs older than 30 days to protect database storage (Supabase free-tier: 500MB limit)
+      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
+      const { error: pruneError, count: pruned } = await supabase
+        .from('jobs')
+        .delete()
+        .lt('created_at', thirtyDaysAgo)
+      if (pruneError) console.warn('Job pruning error:', pruneError.message)
+      else console.log(`Pruned ${pruned ?? 0} jobs older than 30 days`)
+
+      res.json({ synced, total: jobs.length, errors: errors.slice(0, 5), pruned: pruned ?? 0 })
     } catch (err) {
       console.error('Job sync error:', err)
       res.status(500).json({ error: 'Failed to sync jobs' })

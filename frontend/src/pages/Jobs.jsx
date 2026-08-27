@@ -294,7 +294,7 @@ export default function Jobs({ user }) {
   return (
     <div className="page-enter">
       <div style={css.pageHeader}>
-        <h1 style={css.pageTitle}>Job Board</h1>
+        <h1 style={css.pageTitle}>💼 Job Board</h1>
         <p style={css.pageSubtitle}>{filtered.length} jobs matched · {filtered.filter(j => j.fit.score >= 75).length} strong fits</p>
       </div>
 

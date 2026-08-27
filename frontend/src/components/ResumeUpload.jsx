@@ -8,6 +8,12 @@ export default function ResumeUpload({ onParsed, onFallback }) {
 
   const handleUpload = async () => {
     if (!file) return
+    if (file.size > 5 * 1024 * 1024) {
+      setError('File is too large. Please upload a PDF or DOCX under 5 MB.')
+      setFile(null)
+      if (inputRef.current) inputRef.current.value = ''
+      return
+    }
     setUploading(true); setError('')
     const fd = new FormData(); fd.append('resume', file)
     try {

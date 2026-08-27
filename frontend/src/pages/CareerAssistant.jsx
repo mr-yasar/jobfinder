@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { C, font, css } from '../lib/theme'
 import { apiFetch } from '../lib/api'
+import useRateLimit from '../lib/useRateLimit'
 
 const QUICK_ACTIONS = [
   { label: 'Review my resume', icon: '📄', prompt: 'Review my resume and suggest improvements for better job matching.' },
@@ -27,6 +28,8 @@ export default function CareerAssistant({ user }) {
   const [loading, setLoading] = useState(false)
   const chatEnd = useRef(null)
 
+  const { canCall, call, secondsLeft } = useRateLimit(10000) // 10s cooldown for chat prompts
+
   useEffect(() => {
     chatEnd.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
@@ -34,20 +37,27 @@ export default function CareerAssistant({ user }) {
   const sendMessage = async (text) => {
     const msg = text || input.trim()
     if (!msg || loading) return
+    if (!canCall) {
+      setMessages(prev => [...prev, { role: 'assistant', content: `Please wait ${secondsLeft}s before sending another message.` }])
+      return
+    }
     setInput('')
     setMessages(prev => [...prev, { role: 'user', content: msg }])
-    setLoading(true)
-    try {
-      const res = await apiFetch('/api/career-assistant', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: msg }),
-      })
-      setMessages(prev => [...prev, { role: 'assistant', content: res.reply || res.error || 'I could not process that request.' }])
-    } catch {
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Sorry, I could not connect. Make sure the backend is running and Groq/Gemini API keys are set.' }])
-    }
-    setLoading(false)
+    
+    call(async () => {
+      setLoading(true)
+      try {
+        const res = await apiFetch('/api/career-assistant', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: msg }),
+        })
+        setMessages(prev => [...prev, { role: 'assistant', content: res.reply || res.error || 'I could not process that request.' }])
+      } catch {
+        setMessages(prev => [...prev, { role: 'assistant', content: 'Sorry, I could not connect. Make sure the backend is running and Groq/Gemini API keys are set.' }])
+      }
+      setLoading(false)
+    })
   }
 
   const handleKeyDown = (e) => {
@@ -56,8 +66,9 @@ export default function CareerAssistant({ user }) {
 
   return (
     <div style={{ maxWidth: 700, display: 'flex', flexDirection: 'column', height: 'calc(100vh - 120px)' }}>
-      <div style={{ marginBottom: 20 }}>
-        <h1 style={{ fontFamily: font.display, fontSize: 28, fontWeight: 700, color: C.ink, letterSpacing: '-0.02em' }}>Career Assistant</h1>
+      <div style={{ ...css.pageHeader, borderLeft: `3px solid ${C.indigo}`, paddingLeft: 12, marginBottom: 20 }}>
+        <div style={{ fontSize: 9, fontWeight: 700, color: C.indigo, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 4 }}>PREPARE &gt; Assistant</div>
+        <h1 style={css.pageTitle}>🤖 Career Assistant</h1>
         <p style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>AI-powered guidance for your job search</p>
       </div>
 
@@ -110,9 +121,11 @@ export default function CareerAssistant({ user }) {
           rows={1}
           style={{ flex: 1, padding: '10px 14px', border: `1px solid ${C.border}`, borderRadius: 8, fontSize: 13, color: C.ink, resize: 'none', outline: 'none', fontFamily: font.body, minHeight: 40, maxHeight: 100 }}
         />
-        <button onClick={() => sendMessage()} disabled={loading || !input.trim()}
-          style={{ padding: '10px 20px', borderRadius: 8, background: C.teal, color: 'white', border: 'none', fontSize: 13, fontWeight: 600, cursor: loading || !input.trim() ? 'not-allowed' : 'pointer', opacity: loading || !input.trim() ? 0.5 : 1 }}>
+        <button onClick={() => sendMessage()} disabled={loading || !input.trim() || !canCall}
+          className={`btn-primary ${!canCall ? 'btn-cooldown' : ''}`}
+          style={{ padding: '10px 20px', borderRadius: 8, border: 'none', fontSize: 13, fontWeight: 600 }}>
           Send
+          {!canCall && <span className="rate-badge">⏳ {secondsLeft}s</span>}
         </button>
       </div>
 

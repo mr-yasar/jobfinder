@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { C, font, css } from '../lib/theme'
 import { apiFetch } from '../lib/api'
+import useRateLimit from '../lib/useRateLimit'
+import { aiCache } from '../lib/aiCache'
 
 export default function ResumeRoast() {
   const [resumeText, setResumeText] = useState('')
@@ -9,20 +11,35 @@ export default function ResumeRoast() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const roast = async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const data = await apiFetch('/api/resume/roast', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ resumeText, role }),
-      })
-      setResult(data)
-    } catch (err) {
-      setError(err.message || 'Failed to roast resume')
+  const { canCall, call, secondsLeft } = useRateLimit(30000)
+
+  const roast = () => {
+    if (!resumeText.trim() || !role.trim()) return
+
+    const cacheKey = aiCache.key({ type: 'resume-roast', resumeText, role })
+    const cachedData = aiCache.get(cacheKey)
+    if (cachedData) {
+      setResult(cachedData)
+      setError('')
+      return
     }
-    setLoading(false)
+
+    call(async () => {
+      setLoading(true)
+      setError('')
+      try {
+        const data = await apiFetch('/api/resume/roast', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ resumeText, role }),
+        })
+        setResult(data)
+        aiCache.set(cacheKey, data)
+      } catch (err) {
+        setError(err.message || 'Failed to roast resume')
+      }
+      setLoading(false)
+    })
   }
 
   const roastEmoji = (score) => {
@@ -101,7 +118,8 @@ export default function ResumeRoast() {
 
   return (
     <div style={{ maxWidth: 600, animation: 'fadeInUp 400ms ease-out' }}>
-      <div style={css.pageHeader}>
+      <div style={{ ...css.pageHeader, borderLeft: `3px solid ${C.amber}`, paddingLeft: 12, marginBottom: 24 }}>
+        <div style={{ fontSize: 9, fontWeight: 700, color: C.amber, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 4 }}>TOOLS &gt; Resume Roast</div>
         <h1 style={css.pageTitle}>Resume Roast 🔥</h1>
         <p style={css.pageSubtitle}>Get brutally honest (but helpful) feedback on your resume</p>
       </div>
@@ -115,10 +133,24 @@ export default function ResumeRoast() {
           <textarea value={resumeText} onChange={e => setResumeText(e.target.value)} placeholder="Paste your resume text here and prepare for the roast..." style={{ ...css.input, minHeight: 200, resize: 'vertical', fontFamily: font.mono, fontSize: 12, lineHeight: 1.6 }} />
         </div>
         {error && <div style={{ padding: '10px 14px', borderRadius: 6, background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', fontSize: 12, marginBottom: 14 }}>{error}</div>}
-        <button onClick={roast} disabled={loading || !resumeText || !role} style={{ ...css.btn.primary, width: '100%' }}>
+        <button
+          onClick={roast}
+          disabled={loading || !resumeText || !role || !canCall}
+          className={`btn-primary ${!canCall ? 'btn-cooldown' : ''}`}
+          style={{ width: '100%' }}
+        >
           {loading ? 'Roasting Your Resume...' : 'Roast My Resume 🔥'}
+          {!canCall && <span className="rate-badge">⏳ {secondsLeft}s</span>}
         </button>
       </div>
+
+      {!result && !loading && (
+        <div className="empty-state-card">
+          <div className="empty-state-icon">🔥</div>
+          <div className="empty-state-title">No Roast Performed Yet</div>
+          <div className="empty-state-desc">Target a role and paste your resume text above to receive a brutally honest AI critique of your application.</div>
+        </div>
+      )}
     </div>
   )
 }

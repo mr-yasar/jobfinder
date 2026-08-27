@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { C, font, css } from '../lib/theme'
 import { apiFetch } from '../lib/api'
+import useRateLimit from '../lib/useRateLimit'
+import { aiCache } from '../lib/aiCache'
 
 export default function LinkedInScore() {
   const [form, setForm] = useState({ headline: '', summary: '', experience: '', skills: '', education: '' })
@@ -8,20 +10,36 @@ export default function LinkedInScore() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const analyze = async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const data = await apiFetch('/api/linkedin/score', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, skills: form.skills.split(',').map(s => s.trim()).filter(Boolean) }),
-      })
-      setResult(data)
-    } catch (err) {
-      setError(err.message || 'Failed to analyze LinkedIn profile')
+  const { canCall, call, secondsLeft } = useRateLimit(30000)
+
+  const analyze = () => {
+    const hasValues = Object.values(form).some(v => v.trim() !== '')
+    if (!hasValues) return
+
+    const cacheKey = aiCache.key({ type: 'linkedin-score', ...form })
+    const cachedData = aiCache.get(cacheKey)
+    if (cachedData) {
+      setResult(cachedData)
+      setError('')
+      return
     }
-    setLoading(false)
+
+    call(async () => {
+      setLoading(true)
+      setError('')
+      try {
+        const data = await apiFetch('/api/linkedin/score', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...form, skills: form.skills.split(',').map(s => s.trim()).filter(Boolean) }),
+        })
+        setResult(data)
+        aiCache.set(cacheKey, data)
+      } catch (err) {
+        setError(err.message || 'Failed to analyze LinkedIn profile')
+      }
+      setLoading(false)
+    })
   }
 
   const fields = [
@@ -73,10 +91,15 @@ export default function LinkedInScore() {
     )
   }
 
+  const isFormEmpty = !Object.values(form).some(v => v.trim() !== '')
+
   return (
     <div style={{ maxWidth: 500, animation: 'fadeInUp 400ms ease-out' }}>
-      <h1 style={{ fontFamily: font.display, fontSize: 24, fontWeight: 700, color: '#0F172A', marginBottom: 4 }}>LinkedIn Profile Scorer</h1>
-      <p style={{ fontSize: 13, color: '#64748B', marginBottom: 24 }}>Paste your LinkedIn profile details for AI-powered scoring</p>
+      <div style={{ ...css.pageHeader, borderLeft: `3px solid ${C.indigo}`, paddingLeft: 12, marginBottom: 24 }}>
+        <div style={{ fontSize: 9, fontWeight: 700, color: C.indigo, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 4 }}>PREPARE &gt; LinkedIn</div>
+        <h1 style={css.pageTitle}>🔵 LinkedIn Profile Scorer</h1>
+        <p style={{ fontSize: 13, color: '#64748B' }}>Paste your LinkedIn profile details for AI-powered scoring</p>
+      </div>
       <div style={css.card}>
         {fields.map(f => (
           <div key={f.key} style={{ marginBottom: 14 }}>
@@ -89,10 +112,24 @@ export default function LinkedInScore() {
           </div>
         ))}
         {error && <div style={{ padding: '10px 14px', borderRadius: 6, background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', fontSize: 12, marginBottom: 14 }}>{error}</div>}
-        <button onClick={analyze} disabled={loading} className="btn-primary" style={{ width: '100%' }}>
+        <button
+          onClick={analyze}
+          disabled={loading || isFormEmpty || !canCall}
+          className={`btn-primary ${!canCall ? 'btn-cooldown' : ''}`}
+          style={{ width: '100%' }}
+        >
           {loading ? 'Analyzing...' : 'Score My Profile'}
+          {!canCall && <span className="rate-badge">⏳ {secondsLeft}s</span>}
         </button>
       </div>
+
+      {!result && !loading && (
+        <div className="empty-state-card">
+          <div className="empty-state-icon">✨</div>
+          <div className="empty-state-title">No Profile Scored Yet</div>
+          <div className="empty-state-desc">Input your profile headline, summary, and experience above to get a complete score breakdown.</div>
+        </div>
+      )}
     </div>
   )
 }

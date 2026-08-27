@@ -350,28 +350,77 @@ export default function Dashboard({ user }) {
         </div>
       )}
 
-      <div style={css.pageHeader}>
-        <h1 style={css.pageTitle}>Dashboard</h1>
-        <p style={css.pageSubtitle}>{jobs.length} jobs loaded · {scored.filter(j => j.fit.score >= 75).length} strong matches</p>
+      <div style={{ ...css.pageHeader, marginBottom: 20 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
+          <span className="emoji-hover" style={{ fontSize: 26 }}>👋</span>
+          <h1 style={{ ...css.pageTitle, margin: 0 }}>Welcome back! Your Dashboard</h1>
+        </div>
+        <p style={css.pageSubtitle}>
+          <span className="emoji-hover">💼</span> {jobs.length} jobs loaded
+          &nbsp;·&nbsp;
+          <span className="emoji-hover">🎯</span> {scored.filter(j => j.fit.score >= 75).length} strong matches ready
+        </p>
       </div>
 
-      <div className="stagger" style={{ display: 'flex', gap: 14, marginBottom: 24, flexWrap: 'wrap' }}>
+      {/* Quick Actions Shortcuts Bar */}
+      <div className="stagger-children" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12, marginBottom: 24 }}>
         {[
-          { label: 'TOTAL JOBS', value: jobs.length, color: '#2563EB', gradient: 'linear-gradient(135deg, #EFF6FF, #DBEAFE)', icon: '💼' },
-          { label: 'APPLY NOW', value: scored.filter(j => j.fit.score >= 75).length, color: '#059669', gradient: 'linear-gradient(135deg, #ECFDF5, #D1FAE5)', icon: '🎯' },
-          { label: 'IMPROVE', value: scored.filter(j => j.fit.score >= 55 && j.fit.score < 75).length, color: '#D97706', gradient: 'linear-gradient(135deg, #FFFBEB, #FEF3C7)', icon: '📈' },
-          { label: 'SKILL GAPS', value: skillGaps.length, color: '#7C3AED', gradient: 'linear-gradient(135deg, #F5F3FF, #EDE9FE)', icon: '💡' },
-          { label: 'APPLICATIONS', value: appStats.total || 0, color: '#DC2626', gradient: 'linear-gradient(135deg, #FEF2F2, #FEE2E2)', icon: '📌' },
-        ].map((stat, i) => (
-          <div key={i} className="stat-card" style={{
-            flex: 1, minWidth: 150, padding: '20px 22px', borderRadius: 12,
-            background: stat.gradient, border: `1px solid ${stat.color}18`,
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: stat.color, letterSpacing: '0.08em', textTransform: 'uppercase' }}>{stat.label}</div>
-              <span style={{ fontSize: 14 }}>{stat.icon}</span>
+          { label: 'Browse Jobs', desc: 'Find matched listings', icon: '💼', path: '/jobs', color: '#0F6B66' },
+          { label: 'ATS Score', desc: 'Analyze resume fit', icon: '🎯', path: '/ats-checker', color: '#2563EB' },
+          { label: 'Cover Letter', desc: 'Generate custom drafts', icon: '✉️', path: '/cover-letter', color: '#7C3AED' },
+          { label: 'Salary Data', desc: 'Check market bench', icon: '💵', path: '/salary-benchmark', color: '#C97A2B' },
+          { label: 'Mock Interview', desc: 'Practice custom roles', icon: '🎙️', path: '/mock-interview', color: '#B04632' },
+        ].map((act, i) => (
+          <Link key={i} to={act.path} style={{
+            textDecoration: 'none', background: 'white', border: `1px solid ${C.border}`,
+            borderRadius: 12, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12,
+            transition: 'all 220ms cubic-bezier(0.4, 0, 0.2, 1)', cursor: 'pointer',
+            boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
+          }}
+          className="card-lift"
+          onMouseEnter={e => {
+            e.currentTarget.style.borderColor = act.color;
+            e.currentTarget.style.boxShadow = `0 6px 20px ${act.color}22`;
+            e.currentTarget.querySelector('.qa-icon').style.transform = 'scale(1.18) rotate(-5deg)';
+          }}
+          onMouseLeave={e => {
+            e.currentTarget.style.borderColor = C.border;
+            e.currentTarget.style.boxShadow = '0 1px 3px rgba(0,0,0,0.02)';
+            e.currentTarget.querySelector('.qa-icon').style.transform = 'scale(1) rotate(0deg)';
+          }}
+          >
+            <div className="qa-icon" style={{
+              width: 40, height: 40, borderRadius: 10, background: `${act.color}12`,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: 20, flexShrink: 0, transition: 'transform 220ms cubic-bezier(0.34,1.56,0.64,1)'
+            }}>
+              {act.icon}
             </div>
-            <div style={{ fontFamily: font.display, fontSize: 30, fontWeight: 700, color: stat.color, lineHeight: 1, animation: 'countUp 600ms ease-out' }}>{stat.value}</div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 13, fontWeight: 600, color: '#0F172A', ...css.truncate }}>{act.label}</div>
+              <div style={{ fontSize: 10, color: '#64748B', marginTop: 2, ...css.truncate }}>{act.desc}</div>
+            </div>
+          </Link>
+        ))}
+      </div>
+
+      <div className="stagger-children" style={{ display: 'flex', gap: 14, marginBottom: 24, flexWrap: 'wrap' }}>
+        {[
+          { label: 'Total Jobs', value: jobs.length, color: '#2563EB', gradient: 'linear-gradient(135deg, #EFF6FF, #DBEAFE)', icon: '💼' },
+          { label: 'Apply Now', value: scored.filter(j => j.fit.score >= 75).length, color: '#059669', gradient: 'linear-gradient(135deg, #ECFDF5, #D1FAE5)', icon: '🎯' },
+          { label: 'Improve', value: scored.filter(j => j.fit.score >= 55 && j.fit.score < 75).length, color: '#D97706', gradient: 'linear-gradient(135deg, #FFFBEB, #FEF3C7)', icon: '📈' },
+          { label: 'Skill Gaps', value: skillGaps.length, color: '#7C3AED', gradient: 'linear-gradient(135deg, #F5F3FF, #EDE9FE)', icon: '💡' },
+          { label: 'Applications', value: appStats.total || 0, color: '#DC2626', gradient: 'linear-gradient(135deg, #FEF2F2, #FEE2E2)', icon: '📌' },
+        ].map((stat, i) => (
+          <div key={i} className="stat-card card-lift" style={{
+            flex: 1, minWidth: 140, padding: '18px 20px', borderRadius: 14,
+            background: stat.gradient, border: `1px solid ${stat.color}20`, cursor: 'default'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+              <div style={{ fontSize: 10, fontWeight: 700, color: stat.color, letterSpacing: '0.08em', textTransform: 'uppercase' }}>{stat.label}</div>
+              <span className="emoji-hover" style={{ fontSize: 16 }}>{stat.icon}</span>
+            </div>
+            <div style={{ fontFamily: font.display, fontSize: 32, fontWeight: 800, color: stat.color, lineHeight: 1, animation: 'countUp 600ms ease-out' }}>{stat.value}</div>
           </div>
         ))}
       </div>

@@ -176,3 +176,44 @@ create policy "Users can insert own score history" on score_history for insert w
 create index if not exists idx_bookmarks_user on bookmarks(user_id);
 create index if not exists idx_score_history_user on score_history(user_id);
 create index if not exists idx_score_history_recorded on score_history(recorded_at);
+
+-- ============================================================
+-- FREE-TIER AUTOMATION GUIDE (run once in Supabase SQL Editor)
+-- ============================================================
+-- These require the pg_net and pg_cron extensions to be enabled
+-- in your Supabase dashboard under Database > Extensions.
+
+-- Step 1: Enable the required extensions
+-- create extension if not exists pg_net;
+-- create extension if not exists pg_cron;
+
+-- Step 2: Daily job sync cron (runs at midnight UTC every day)
+-- Replace YOUR_BACKEND_URL with your deployed backend URL.
+-- Replace YOUR_SERVICE_ROLE_KEY with a key from Supabase Settings > API.
+--
+-- select cron.schedule(
+--   'daily-job-sync',
+--   '0 0 * * *',
+--   $$
+--     select net.http_post(
+--       'https://YOUR_BACKEND_URL/api/jobs/sync',
+--       headers := '{"Authorization": "Bearer YOUR_SERVICE_ROLE_KEY", "Content-Type": "application/json"}'::jsonb,
+--       body := '{}'::jsonb
+--     )
+--   $$
+-- );
+
+-- Step 3: Keep-alive ping to prevent Supabase from pausing (every 5 days)
+-- select cron.schedule(
+--   'supabase-keep-alive',
+--   '0 0 */5 * *',
+--   $$
+--     select net.http_get('https://YOUR_BACKEND_URL/api/health')
+--   $$
+-- );
+
+-- Step 4: To list your cron jobs:
+-- select * from cron.job;
+
+-- Step 5: To unschedule a job:
+-- select cron.unschedule('daily-job-sync');

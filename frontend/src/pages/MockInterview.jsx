@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { C, font, css } from '../lib/theme'
 import { apiFetch } from '../lib/api'
+import useRateLimit from '../lib/useRateLimit'
 
 export default function MockInterview() {
   const [role, setRole] = useState('')
   const [skills, setSkills] = useState('')
-  const [experience, setExperience] = useState('')
+  const [experience, setExperience] = useState('junior')
   const [questions, setQuestions] = useState([])
   const [currentQ, setCurrentQ] = useState(0)
   const [answer, setAnswer] = useState('')
@@ -14,38 +15,47 @@ export default function MockInterview() {
   const [started, setStarted] = useState(false)
   const [error, setError] = useState('')
 
-  const startInterview = async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const data = await apiFetch('/api/mock-interview/questions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role, skills: skills.split(',').map(s => s.trim()).filter(Boolean), experience }),
-      })
-      setQuestions(data.questions || [])
-      setCurrentQ(0)
-      setStarted(true)
-    } catch (err) {
-      setError(err.message || 'Failed to generate questions')
-    }
-    setLoading(false)
+  const { canCall: canStart, call: callStart, secondsLeft: startSeconds } = useRateLimit(30000)
+  const { canCall: canEval, call: callEval, secondsLeft: evalSeconds } = useRateLimit(15000)
+
+  const startInterview = () => {
+    if (!role) return
+    callStart(async () => {
+      setLoading(true)
+      setError('')
+      try {
+        const data = await apiFetch('/api/mock-interview/questions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role, skills: skills.split(',').map(s => s.trim()).filter(Boolean), experience }),
+        })
+        setQuestions(data.questions || [])
+        setCurrentQ(0)
+        setStarted(true)
+      } catch (err) {
+        setError(err.message || 'Failed to generate questions')
+      }
+      setLoading(false)
+    })
   }
 
-  const submitAnswer = async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const data = await apiFetch('/api/mock-interview/evaluate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: questions[currentQ]?.question, answer, role }),
-      })
-      setEvaluation(data)
-    } catch (err) {
-      setError(err.message || 'Failed to evaluate answer')
-    }
-    setLoading(false)
+  const submitAnswer = () => {
+    if (!answer) return
+    callEval(async () => {
+      setLoading(true)
+      setError('')
+      try {
+        const data = await apiFetch('/api/mock-interview/evaluate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: questions[currentQ]?.question, answer, role }),
+        })
+        setEvaluation(data)
+      } catch (err) {
+        setError(err.message || 'Failed to evaluate answer')
+      }
+      setLoading(false)
+    })
   }
 
   const nextQuestion = () => {
@@ -57,8 +67,11 @@ export default function MockInterview() {
   if (!started) {
     return (
       <div style={{ maxWidth: 500, animation: 'fadeInUp 400ms ease-out' }}>
-        <h1 style={css.pageTitle}>AI Mock Interview</h1>
-        <p style={css.pageSubtitle}>Practice with AI-generated questions tailored to your role</p>
+        <div style={{ ...css.pageHeader, borderLeft: `3px solid ${C.indigo}`, paddingLeft: 12, marginBottom: 24 }}>
+          <div style={{ fontSize: 9, fontWeight: 700, color: C.indigo, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 4 }}>PREPARE &gt; Interview</div>
+          <h1 style={css.pageTitle}>🎙️ AI Mock Interview</h1>
+          <p style={css.pageSubtitle}>Practice with AI-generated questions tailored to your role</p>
+        </div>
         <div style={css.card}>
           <div style={{ marginBottom: 14 }}>
             <label style={css.formLabel}>Target Role</label>
@@ -78,8 +91,14 @@ export default function MockInterview() {
             </select>
           </div>
           {error && <div style={{ padding: '10px 14px', borderRadius: 6, background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', fontSize: 12, marginBottom: 14 }}>{error}</div>}
-          <button onClick={startInterview} disabled={loading || !role} className="btn-primary" style={{ ...css.btn.primary, width: '100%' }}>
+          <button 
+            onClick={startInterview} 
+            disabled={loading || !role || !canStart} 
+            className={`btn-primary ${!canStart ? 'btn-cooldown' : ''}`}
+            style={{ width: '100%' }}
+          >
             {loading ? 'Generating Questions...' : 'Start Interview'}
+            {!canStart && <span className="rate-badge">⏳ {startSeconds}s</span>}
           </button>
         </div>
       </div>
@@ -113,8 +132,14 @@ export default function MockInterview() {
       {!evaluation ? (
         <div style={css.card}>
           <textarea value={answer} onChange={e => setAnswer(e.target.value)} placeholder="Type your answer..." style={css.input} />
-          <button onClick={submitAnswer} disabled={loading || !answer} className="btn-primary" style={{ ...css.btn.primary, width: '100%', marginTop: 12 }}>
+          <button 
+            onClick={submitAnswer} 
+            disabled={loading || !answer || !canEval} 
+            className={`btn-primary ${!canEval ? 'btn-cooldown' : ''}`} 
+            style={{ width: '100%', marginTop: 12 }}
+          >
             {loading ? 'Evaluating...' : 'Submit Answer'}
+            {!canEval && <span className="rate-badge">⏳ {evalSeconds}s</span>}
           </button>
         </div>
       ) : (

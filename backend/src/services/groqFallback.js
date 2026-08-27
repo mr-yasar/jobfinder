@@ -10,13 +10,20 @@ async function generateWithGroq(prompt, systemInstruction, options = {}) {
     retries = 2,
   } = options
 
+  // Sanitize prompt to minimize token usage (collapses whitespace, trims)
+  const sanitize = (text) => text
+    ? text.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/[ \t]{2,}/g, ' ').trim()
+    : text
+  const cleanPrompt = sanitize(prompt)
+  const cleanSystem = sanitize(systemInstruction)
+
   const groqKey = process.env.GROQ_API_KEY
   if (groqKey) {
     for (let attempt = 0; attempt <= retries; attempt++) {
       try {
         const messages = []
-        if (systemInstruction) messages.push({ role: 'system', content: systemInstruction })
-        messages.push({ role: 'user', content: prompt })
+        if (cleanSystem) messages.push({ role: 'system', content: cleanSystem })
+        messages.push({ role: 'user', content: cleanPrompt })
 
         const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
           method: 'POST',
@@ -50,7 +57,7 @@ async function generateWithGroq(prompt, systemInstruction, options = {}) {
   const geminiKey = process.env.GEMINI_API_KEY
   if (geminiKey) {
     try {
-      const fullPrompt = systemInstruction ? `${systemInstruction}\n\n${prompt}` : prompt
+      const fullPrompt = cleanSystem ? `${cleanSystem}\n\n${cleanPrompt}` : cleanPrompt
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiKey}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -74,7 +81,7 @@ async function generateWithGroq(prompt, systemInstruction, options = {}) {
   const mistralKey = process.env.MISTRAL_API_KEY
   if (mistralKey) {
     try {
-      const fullPrompt = systemInstruction ? `${systemInstruction}\n\n${prompt}` : prompt
+      const fullPrompt = cleanSystem ? `${cleanSystem}\n\n${cleanPrompt}` : cleanPrompt
       const r = await fetch('https://api.mistral.ai/v1/chat/completions', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${mistralKey}`, 'Content-Type': 'application/json' },
