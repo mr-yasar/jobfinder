@@ -1,11 +1,33 @@
+import { createHash } from 'crypto'
 import { runWithConcurrencyLimit } from '../lib/concurrency.js'
 
 const SYSTEM_INSTRUCTION_JSON = 'Return valid JSON only. No markdown, no explanation, no code fences.'
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)) }
 
+// In-flight deduplication: if an identical request is already processing,
+// new callers wait for the same Promise instead of sending a second AI call.
+// Key = SHA-256(systemInstruction + '\x00' + prompt + '\x00' + model)
+// Excluded from: cover letter generation (deduplicate: false)
+const inFlight = new Map()
+
+function requestHash(prompt, systemInstruction, model) {
+  return createHash('sha256')
+    .update(`${systemInstruction || ''}\x00${prompt}\x00${model || 'allam-2-7b'}`)
+    .digest('hex')
+}
+
+
 async function generateWithGroq(prompt, systemInstruction, options = {}) {
-  return runWithConcurrencyLimit(async () => {
+  const { deduplicate = true, model = 'allam-2-7b' } = options
+  const hash = requestHash(prompt, systemInstruction, model)
+
+  // Return existing in-flight promise for identical requests (unless opted out)
+  if (deduplicate && inFlight.has(hash)) {
+    return inFlight.get(hash)
+  }
+
+  const work = runWithConcurrencyLimit(async () => {
     const {
       temperature = 0.2,
       maxTokens = 2000,
@@ -122,6 +144,12 @@ async function generateWithGroq(prompt, systemInstruction, options = {}) {
 
     return ''
   })
+
+  if (deduplicate) {
+    inFlight.set(hash, work)
+    work.finally(() => inFlight.delete(hash))
+  }
+  return work
 }
 
 function parseJsonResponse(text, fallback = null) {

@@ -118,19 +118,32 @@ function rateLimit(windowMs = 60000, max = 30) {
   }
 }
 
-// --- Auth Middleware ---
+// --- Internal API Auth ---
+// Used ONLY for server-to-server or cron/scheduled backend calls.
+// Never expose INTERNAL_API_SECRET to the browser or frontend.
+// Set INTERNAL_API_SECRET to a random 32+ character string in .env.
+const _internalSecret = process.env.INTERNAL_API_SECRET
+if (!_internalSecret) {
+  // Warn loudly on startup — fall back to refusing all internal-auth calls
+  console.warn('[SECURITY] INTERNAL_API_SECRET is not set. Internal-auth routes will be blocked.')
+}
+
+function requireInternalAuth(req, res, next) {
+  const provided = req.headers['x-internal-secret']
+  if (!_internalSecret || !provided || provided !== _internalSecret) {
+    return res.status(401).json({ error: 'Internal authentication required.' })
+  }
+  req.user = { id: 'service-role', role: 'service-role' }
+  next()
+}
+
+// --- User Auth Middleware ---
 async function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Authentication required. Please sign in.' })
   }
   const token = authHeader.slice(7)
-
-  // Allow service key authentication for cron/scheduled tasks
-  if (process.env.SUPABASE_SERVICE_KEY && token === process.env.SUPABASE_SERVICE_KEY) {
-    req.user = { id: 'service-role', role: 'service-role' }
-    return next()
-  }
 
   try {
     const { data: { user }, error } = await supabase.auth.getUser(token)
@@ -146,7 +159,7 @@ async function requireAuth(req, res, next) {
 }
 
 // Shared context for route modules
-const ctx = { supabase, rateLimit, requireAuth }
+const ctx = { supabase, rateLimit, requireAuth, requireInternalAuth }
 
 // Health check
 app.get('/api/health', async (req, res) => {

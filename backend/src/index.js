@@ -1,7 +1,38 @@
 import 'dotenv/config'
+import { randomBytes } from 'crypto'
+import { readFileSync, writeFileSync } from 'fs'
+import { resolve, dirname } from 'path'
+import { fileURLToPath } from 'url'
+
+// --- Auto-generate INTERNAL_API_SECRET if missing ---
+// This runs once on first startup. The generated secret is written back to .env
+// so it persists across restarts. The value is never logged.
+if (!process.env.INTERNAL_API_SECRET) {
+  const secret = randomBytes(32).toString('hex')
+  process.env.INTERNAL_API_SECRET = secret
+
+  try {
+    const __dir = dirname(fileURLToPath(import.meta.url))
+    const envPath = resolve(__dir, '../../.env')
+    let envContent = readFileSync(envPath, 'utf8')
+    // Replace blank or missing INTERNAL_API_SECRET line
+    if (/^INTERNAL_API_SECRET=\s*$/m.test(envContent)) {
+      envContent = envContent.replace(/^INTERNAL_API_SECRET=\s*$/m, `INTERNAL_API_SECRET=${secret}`)
+    } else {
+      envContent += `\nINTERNAL_API_SECRET=${secret}\n`
+    }
+    writeFileSync(envPath, envContent, 'utf8')
+    console.log('[startup] INTERNAL_API_SECRET generated and saved to .env')
+  } catch (err) {
+    // Non-fatal: secret is set in memory for this process even if file write fails
+    console.warn('[startup] Could not persist INTERNAL_API_SECRET to .env:', err.message)
+  }
+}
+
 import { app } from './app.js'
 import { fetchAllJobs } from './services/jobSources.js'
 import { supabase } from './lib/supabase.js'
+
 
 const PORT = process.env.PORT || 3001
 
