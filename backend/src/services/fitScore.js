@@ -66,7 +66,8 @@ function skillsMatch(userSkill, jobSkill) {
 export function calculateFitScore(job, profile) {
   const factors = {}
   
-  const userSkills = (profile.skills || []).map(normalizeSkill)
+  const safeProfile = profile || {}
+  const userSkills = (safeProfile.skills || []).map(normalizeSkill)
   const jobRequiredSkills = (job.required_skills || []).map(normalizeSkill)
   const jobPreferredSkills = (job.preferred_skills || []).map(normalizeSkill)
   
@@ -113,7 +114,7 @@ export function calculateFitScore(job, profile) {
     'Senior (6-10 years)': 8,
     'Lead/Principal (10+ years)': 12,
   }
-  const userExp = expMap[profile.experience_level] || 3
+  const userExp = expMap[safeProfile.experience_level] || 3
   const jobMinExp = job.min_experience || 2
   const expDiff = Math.abs(userExp - jobMinExp)
   
@@ -124,7 +125,7 @@ export function calculateFitScore(job, profile) {
   }
   
   // 3. Project Relevance (0.15)
-  const userProjects = profile.projects || []
+  const userProjects = safeProfile.projects || []
   if (userProjects.length > 0) {
     // Check if any project tech stack matches job skills
     let relevanceScore = 30 // base for having projects
@@ -165,7 +166,7 @@ export function calculateFitScore(job, profile) {
   
   // 5. Location/Work Mode Match (0.10)
   let locationScore = 50
-  const userWorkMode = (profile.work_mode || 'No preference').toLowerCase()
+  const userWorkMode = (safeProfile.work_mode || 'No preference').toLowerCase()
   const jobWorkMode = (job.work_mode || 'No preference').toLowerCase()
   
   if (userWorkMode === 'no preference' || jobWorkMode === 'no preference') {
@@ -177,8 +178,8 @@ export function calculateFitScore(job, profile) {
   }
   
   // Check location string match
-  if (profile.location && job.location) {
-    if (job.location.toLowerCase().includes(profile.location.toLowerCase())) {
+  if (safeProfile.location && job.location) {
+    if (job.location.toLowerCase().includes(safeProfile.location.toLowerCase())) {
       locationScore = Math.max(locationScore, 90)
     }
   }
@@ -186,8 +187,8 @@ export function calculateFitScore(job, profile) {
   factors.location_workmode = { score: locationScore }
   
   // 6. Education Match (0.05)
-  if (profile.education) {
-    factors.education_match = { score: 80, education: profile.education }
+  if (safeProfile.education) {
+    factors.education_match = { score: 80, education: safeProfile.education }
   } else {
     factors.education_match = { score: 40, education: null }
   }

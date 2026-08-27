@@ -72,44 +72,54 @@ alter table jobs enable row level security;
 alter table applications enable row level security;
 
 -- Profiles: users can only read/update their own
+drop policy if exists "Users can view own profile" on profiles;
 create policy "Users can view own profile"
   on profiles for select
   using (auth.uid() = user_id);
 
+drop policy if exists "Users can insert own profile" on profiles;
 create policy "Users can insert own profile"
   on profiles for insert
   with check (auth.uid() = user_id);
 
+drop policy if exists "Users can update own profile" on profiles;
 create policy "Users can update own profile"
   on profiles for update
   using (auth.uid() = user_id);
 
 -- Jobs: everyone can read, only service role can write
+drop policy if exists "Anyone can view jobs" on jobs;
 create policy "Anyone can view jobs"
   on jobs for select
   using (true);
 
+drop policy if exists "Service role can insert jobs" on jobs;
 create policy "Service role can insert jobs"
   on jobs for insert
   with check (true);
 
+drop policy if exists "Service role can update jobs" on jobs;
 create policy "Service role can update jobs"
   on jobs for update
   using (true);
 
 -- Applications: users can only access their own
+drop policy if exists "Users can view own applications" on applications;
 create policy "Users can view own applications"
   on applications for select
   using (auth.uid() = user_id);
 
+drop policy if exists "Users can insert own applications" on applications;
 create policy "Users can insert own applications"
   on applications for insert
   with check (auth.uid() = user_id);
 
+drop policy if exists "Users can update own applications" on applications;
 create policy "Users can update own applications"
   on applications for update
   using (auth.uid() = user_id);
 
+drop policy if exists "Users can delete own applications" on applications;
 create policy "Users can delete own applications"
   on applications for delete
   using (auth.uid() = user_id);
@@ -164,14 +174,32 @@ create table if not exists score_history (
 
 -- RLS for bookmarks
 alter table bookmarks enable row level security;
+drop policy if exists "Users can view own bookmarks" on bookmarks;
 create policy "Users can view own bookmarks" on bookmarks for select using (auth.uid() = user_id);
+
+drop policy if exists "Users can insert own bookmarks" on bookmarks;
 create policy "Users can insert own bookmarks" on bookmarks for insert with check (auth.uid() = user_id);
+
+drop policy if exists "Users can delete own bookmarks" on bookmarks;
 create policy "Users can delete own bookmarks" on bookmarks for delete using (auth.uid() = user_id);
 
 -- RLS for score_history
 alter table score_history enable row level security;
+drop policy if exists "Users can view own score history" on score_history;
 create policy "Users can view own score history" on score_history for select using (auth.uid() = user_id);
+
+drop policy if exists "Users can insert own score history" on score_history;
 create policy "Users can insert own score history" on score_history for insert with check (auth.uid() = user_id);
+
+-- Rate Limits table (for database-backed rate limiting)
+create table if not exists rate_limits (
+  key text primary key,
+  count integer not null default 1,
+  start_time timestamptz not null default now()
+);
+
+-- Enable RLS for rate_limits (only accessible via service role by default)
+alter table rate_limits enable row level security;
 
 create index if not exists idx_bookmarks_user on bookmarks(user_id);
 create index if not exists idx_score_history_user on score_history(user_id);

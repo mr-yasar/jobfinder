@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { C, font, css } from '../lib/theme'
 import { apiFetch, apiFetchRaw } from '../lib/api'
+import { useAuth } from '../lib/AuthContext'
 
 export default function Settings({ user }) {
+  const { signOut } = useAuth()
   const [msg, setMsg] = useState(null)
   const [exporting, setExporting] = useState(false)
   const [deleting, setDeleting] = useState(null)
@@ -45,7 +47,12 @@ export default function Settings({ user }) {
       const url = type === 'account' ? `/api/account` : `/api/${type}`
       const r = await apiFetch(url, { method: 'DELETE' })
       if (r.error) setMsg({ type: 'error', text: r.error })
-      else setMsg({ type: 'success', text: r.message || 'Deleted successfully.' })
+      else {
+        setMsg({ type: 'success', text: r.message || 'Deleted successfully.' })
+        if (type === 'account') {
+          await signOut()
+        }
+      }
     } catch { setMsg({ type: 'error', text: 'Network error' }) }
     setDeleting(null)
   }

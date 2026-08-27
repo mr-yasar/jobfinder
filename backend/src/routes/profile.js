@@ -56,14 +56,11 @@ export default function profileRoutes(app, { supabase, rateLimit, requireAuth })
       const user_id = req.user.id
       const { error: profileError } = await supabase.from('profiles').delete().eq('user_id', user_id)
       if (profileError) throw profileError
-      // Delete Supabase Auth user
-      const { error: authError } = await supabase.auth.admin.deleteUser(user_id)
-      if (authError) throw authError
       cacheInvalidate(`readiness:${user_id}`)
       cacheInvalidate(`opportunity:${user_id}`)
       cacheInvalidate(`skillGaps:${user_id}`)
       cacheInvalidate(`actions:${user_id}`)
-      res.json({ ok: true, message: 'Account and all data deleted.' })
+      res.json({ ok: true, message: 'Profile deleted successfully.' })
     } catch (e) { res.status(500).json({ error: 'Internal server error' }) }
   })
 }

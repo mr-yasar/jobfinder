@@ -28,8 +28,8 @@ export default function jobRoutes(app, { supabase, rateLimit, requireAuth }) {
       const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
       const { error: pruneError, count: pruned } = await supabase
         .from('jobs')
-        .delete()
-        .lt('created_at', thirtyDaysAgo)
+        .delete({ count: 'exact' })
+        .lt('last_verified_at', thirtyDaysAgo)
       if (pruneError) console.warn('Job pruning error:', pruneError.message)
       else console.log(`Pruned ${pruned ?? 0} jobs older than 30 days`)
 

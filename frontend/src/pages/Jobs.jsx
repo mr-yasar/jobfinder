@@ -18,12 +18,7 @@ const SALARY_RANGES = [
   { label: '15+ LPA', min: 15, max: Infinity },
 ]
 
-const dl = (score) => {
-  if (score >= 75) return { text: 'APPLY NOW', bg: '#059669' }
-  if (score >= 55) return { text: 'IMPROVE', bg: '#D97706' }
-  if (score >= 35) return { text: 'IF FLEXIBLE', bg: '#7C3AED' }
-  return { text: 'LOW', bg: '#DC2626' }
-}
+
 
 const ROW_HEIGHT = 120
 const OVERSCAN = 5
@@ -76,9 +71,16 @@ function JobVirtualList({ filtered, expandedJob, setExpandedJob, bookmarks, book
   )
 }
 
+// Map backend decision color+label into the format used by the render below
+function decisionBadge(decision) {
+  if (!decision) return { text: 'SCORED', bg: '#64748B' }
+  return { text: decision.label || 'SCORED', bg: decision.color || '#64748B' }
+}
+
 function JobRow({ job, expandedJob, setExpandedJob, bookmarks, bookmarking, toggleBookmark, savingJob, saveToTracker }) {
   const fit = job.fit || { score: 0, matched: [], missing: [], total: 0 }
-  const label = dl(fit.score)
+  // Use backend-computed decision label/color; avoids duplicating scoring logic in frontend
+  const label = decisionBadge(job.decision)
   const tier = job.company_tier === 'super_dream' ? { bg: '#DBEAFE', fg: '#2563EB' } : job.company_tier === 'dream' ? { bg: '#FEF3C7', fg: '#D97706' } : { bg: '#F1F5F9', fg: '#64748B' }
   const tierLabel = job.tier_label || 'Elite'
   const isExpanded = expandedJob === job.id

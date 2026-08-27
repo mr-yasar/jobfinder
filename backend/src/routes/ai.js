@@ -17,11 +17,28 @@ import { getSkillsTrending } from '../services/skillsTrending.js'
 import { generateWeeklyReport } from '../services/weeklyReport.js'
 import { generateOutreachTemplates } from '../services/outreachTemplates.js'
 
+function validateString(val, maxLen, required = true) {
+  if (required && (!val || typeof val !== 'string')) return false
+  if (val !== undefined && (typeof val !== 'string' || val.length > maxLen)) return false
+  return true
+}
+
+function validateStringArray(arr, maxItems, maxItemLen, required = true) {
+  if (required && !Array.isArray(arr)) return false
+  if (arr !== undefined) {
+    if (!Array.isArray(arr) || arr.length > maxItems) return false
+    for (const item of arr) {
+      if (typeof item !== 'string' || item.length > maxItemLen) return false
+    }
+  }
+  return true
+}
+
 export default function aiRoutes(app, { supabase, rateLimit, requireAuth }) {
   app.post('/api/career-assistant', rateLimit(60000, 10), requireAuth, async (req, res) => {
     try {
       const { message } = req.body
-      if (!message) return res.status(400).json({ error: 'Message required' })
+      if (!validateString(message, 5000)) return res.status(400).json({ error: 'message required (max 5,000 characters)' })
       const { data: profile } = await supabase.from('profiles').select('*').eq('user_id', req.user.id).single()
       const context = profile ? `User profile: Target role: ${profile.target_role || 'not set'}, Skills: ${(profile.skills || []).join(', ')}, Experience: ${profile.experience_level || 'not set'}, Location: ${profile.location || 'not set'}` : 'User has no profile set up yet.'
       const prompt = `You are JobFit AI's career assistant. Help job seekers with resume review, interview prep, career advice, skill recommendations, and job search strategy. Be concise and actionable.\n\n${context}\n\nUser question: ${message}`
@@ -32,7 +49,7 @@ export default function aiRoutes(app, { supabase, rateLimit, requireAuth }) {
     } catch (err) { console.error('Career assistant error:', err); res.status(500).json({ error: 'Failed to generate response' }) }
   })
 
-app.post('/api/ats/score', rateLimit(60000, 10), requireAuth, async (req, res) => {
+  app.post('/api/ats/score', rateLimit(60000, 10), requireAuth, async (req, res) => {
     try {
       const { resume_text, jd_text } = req.body
       if (!resume_text || typeof resume_text !== 'string') return res.status(400).json({ error: 'resume_text required' })
@@ -47,7 +64,12 @@ app.post('/api/ats/score', rateLimit(60000, 10), requireAuth, async (req, res) =
   app.post('/api/cover-letter/generate', rateLimit(60000, 5), requireAuth, async (req, res) => {
     try {
       const { job_title, company, jd_text } = req.body
-      if (!job_title || !company) return res.status(400).json({ error: 'job_title and company required' })
+      if (!validateString(job_title, 200) || !validateString(company, 200)) {
+        return res.status(400).json({ error: 'job_title and company required (max 200 characters)' })
+      }
+      if (!validateString(jd_text, 10000, false)) {
+        return res.status(400).json({ error: 'jd_text too long (max 10,000 characters)' })
+      }
       const { data: profile } = await supabase.from('profiles').select('*').eq('user_id', req.user.id).single()
       res.json(await generateCoverLetter({ name: profile?.target_role || '', targetRole: profile?.target_role || '', skills: profile?.skills || [], experience: profile?.experience_level || '', location: profile?.location || '', education: profile?.education || '', jobTitle: job_title, company, jdText: jd_text || '' }))
     } catch (err) { console.error('Cover letter error:', err); res.status(500).json({ error: 'Failed to generate cover letter' }) }
@@ -57,6 +79,9 @@ app.post('/api/ats/score', rateLimit(60000, 10), requireAuth, async (req, res) =
     try {
       const { role, skills, experience } = req.body
       if (!role && !skills) return res.status(400).json({ error: 'role or skills required' })
+      if (!validateString(role, 200, false)) return res.status(400).json({ error: 'Invalid role' })
+      if (!validateString(experience, 100, false)) return res.status(400).json({ error: 'Invalid experience' })
+      if (!validateStringArray(skills, 30, 100, false)) return res.status(400).json({ error: 'Invalid skills array' })
       res.json({ questions: await generateInterviewQuestions({ role, skills, experience }) })
     } catch (err) { console.error('Mock interview error:', err); res.status(500).json({ error: 'Failed to generate questions' }) }
   })
@@ -64,7 +89,10 @@ app.post('/api/ats/score', rateLimit(60000, 10), requireAuth, async (req, res) =
   app.post('/api/mock-interview/evaluate', rateLimit(60000, 10), requireAuth, async (req, res) => {
     try {
       const { question, answer, role } = req.body
-      if (!question || !answer) return res.status(400).json({ error: 'question and answer required' })
+      if (!validateString(question, 1000) || !validateString(answer, 5000)) {
+        return res.status(400).json({ error: 'question (max 1000) and answer (max 5000) required' })
+      }
+      if (!validateString(role, 200, false)) return res.status(400).json({ error: 'Invalid role' })
       res.json(await evaluateAnswer({ question, answer, role }))
     } catch (err) { console.error('Evaluate answer error:', err); res.status(500).json({ error: 'Failed to evaluate answer' }) }
   })
@@ -73,6 +101,20 @@ app.post('/api/ats/score', rateLimit(60000, 10), requireAuth, async (req, res) =
     try {
       const { headline, summary, experience, skills, education } = req.body
       if (!headline && !summary) return res.status(400).json({ error: 'headline or summary required' })
+      if (!validateString(headline, 500, false) || !validateString(summary, 5000, false)) {
+        return res.status(400).json({ error: 'Invalid headline or summary' })
+      }
+      if (!validateString(education, 5000, false)) return res.status(400).json({ error: 'Invalid education' })
+      if (!validateStringArray(skills, 50, 100, false)) return res.status(400).json({ error: 'Invalid skills' })
+      if (experience !== undefined) {
+        if (typeof experience === 'string') {
+          if (experience.length > 10000) return res.status(400).json({ error: 'Invalid experience' })
+        } else if (Array.isArray(experience)) {
+          if (!validateStringArray(experience, 20, 1000)) return res.status(400).json({ error: 'Invalid experience' })
+        } else {
+          return res.status(400).json({ error: 'Invalid experience' })
+        }
+      }
       res.json(await scoreLinkedIn({ headline, summary, experience, skills, education }))
     } catch (err) { console.error('LinkedIn score error:', err); res.status(500).json({ error: 'Failed to score LinkedIn profile' }) }
   })
@@ -80,7 +122,11 @@ app.post('/api/ats/score', rateLimit(60000, 10), requireAuth, async (req, res) =
   app.post('/api/salary/benchmark', rateLimit(60000, 10), requireAuth, async (req, res) => {
     try {
       const { role, experience, location, skills } = req.body
-      if (!role) return res.status(400).json({ error: 'role required' })
+      if (!validateString(role, 200)) return res.status(400).json({ error: 'role required (max 200)' })
+      if (!validateString(experience, 100, false) || !validateString(location, 200, false)) {
+        return res.status(400).json({ error: 'Invalid experience or location' })
+      }
+      if (!validateStringArray(skills, 30, 100, false)) return res.status(400).json({ error: 'Invalid skills' })
       res.json(await getSalaryBenchmark({ role, experience, location, skills }))
     } catch (err) { console.error('Salary benchmark error:', err); res.status(500).json({ error: 'Failed to get salary benchmark' }) }
   })
@@ -89,6 +135,10 @@ app.post('/api/ats/score', rateLimit(60000, 10), requireAuth, async (req, res) =
     try {
       const { role, skills, experience, goals } = req.body
       if (!role && !skills) return res.status(400).json({ error: 'role or skills required' })
+      if (!validateString(role, 200, false) || !validateString(experience, 100, false) || !validateString(goals, 1000, false)) {
+        return res.status(400).json({ error: 'Invalid inputs' })
+      }
+      if (!validateStringArray(skills, 30, 100, false)) return res.status(400).json({ error: 'Invalid skills' })
       res.json(await getCertificationRoadmap({ role, skills, experience, goals }))
     } catch (err) { console.error('Certification roadmap error:', err); res.status(500).json({ error: 'Failed to generate roadmap' }) }
   })
@@ -97,6 +147,10 @@ app.post('/api/ats/score', rateLimit(60000, 10), requireAuth, async (req, res) =
     try {
       const { name, role, skills, experience, achievements, targetCompany } = req.body
       if (!role && !skills) return res.status(400).json({ error: 'role or skills required' })
+      if (!validateString(name, 100, false) || !validateString(role, 200, false) || !validateString(experience, 100, false) || !validateString(achievements, 5000, false) || !validateString(targetCompany, 200, false)) {
+        return res.status(400).json({ error: 'Invalid inputs' })
+      }
+      if (!validateStringArray(skills, 30, 100, false)) return res.status(400).json({ error: 'Invalid skills' })
       res.json(await generateElevatorPitch({ name, role, skills, experience, achievements, targetCompany }))
     } catch (err) { console.error('Elevator pitch error:', err); res.status(500).json({ error: 'Failed to generate pitch' }) }
   })
@@ -121,6 +175,16 @@ app.post('/api/ats/score', rateLimit(60000, 10), requireAuth, async (req, res) =
   app.post('/api/networking/suggest', rateLimit(60000, 10), requireAuth, async (req, res) => {
     try {
       const { contacts } = req.body
+      if (contacts !== undefined) {
+        if (!Array.isArray(contacts) || contacts.length > 50) return res.status(400).json({ error: 'Invalid contacts list' })
+        for (const c of contacts) {
+          if (c && typeof c === 'object') {
+            if (c.name !== undefined && (typeof c.name !== 'string' || c.name.length > 200)) return res.status(400).json({ error: 'Invalid contact name' })
+            if (c.role !== undefined && (typeof c.role !== 'string' || c.role.length > 200)) return res.status(400).json({ error: 'Invalid contact role' })
+            if (c.company !== undefined && (typeof c.company !== 'string' || c.company.length > 200)) return res.status(400).json({ error: 'Invalid contact company' })
+          }
+        }
+      }
       const { data: profile } = await supabase.from('profiles').select('*').eq('user_id', req.user.id).single()
       res.json(await suggestNetworkingActions({ contacts: contacts || [], profile }))
     } catch (err) { console.error('Networking suggest error:', err); res.status(500).json({ error: 'Failed to generate suggestions' }) }
@@ -152,7 +216,13 @@ app.post('/api/ats/score', rateLimit(60000, 10), requireAuth, async (req, res) =
   })
 
   app.post('/api/company/research', rateLimit(60000, 10), requireAuth, async (req, res) => {
-    try { res.json(await researchCompany(req.body)) }
+    try {
+      const { company, role } = req.body
+      if (!validateString(company, 200) || !validateString(role, 200, false)) {
+        return res.status(400).json({ error: 'Invalid company or role (max 200 characters)' })
+      }
+      res.json(await researchCompany({ company, role }))
+    }
     catch (err) { console.error('Company research error:', err); res.status(500).json({ error: 'Failed to research company' }) }
   })
 
@@ -174,7 +244,18 @@ app.post('/api/ats/score', rateLimit(60000, 10), requireAuth, async (req, res) =
   app.post('/api/followup/generate', rateLimit(60000, 10), requireAuth, async (req, res) => {
     try {
       const { contact, company, role, daysSinceApplied, status } = req.body
-      if (!company || !role) return res.status(400).json({ error: 'company and role required' })
+      if (!validateString(company, 200) || !validateString(role, 200)) {
+        return res.status(400).json({ error: 'company and role required (max 200 characters)' })
+      }
+      if (!validateString(contact, 200, false) || !validateString(status, 50, false)) {
+        return res.status(400).json({ error: 'Invalid contact or status' })
+      }
+      if (daysSinceApplied !== undefined) {
+        const daysNum = Number(daysSinceApplied)
+        if (isNaN(daysNum) || daysNum < 0 || daysNum > 3650) {
+          return res.status(400).json({ error: 'Invalid daysSinceApplied' })
+        }
+      }
       res.json(await generateFollowUp({ contact, company, role, daysSinceApplied, status }))
     } catch (err) { console.error('Follow-up generate error:', err); res.status(500).json({ error: 'Failed to generate follow-up' }) }
   })
@@ -182,7 +263,12 @@ app.post('/api/ats/score', rateLimit(60000, 10), requireAuth, async (req, res) =
   app.post('/api/thankyou/generate', rateLimit(60000, 10), requireAuth, async (req, res) => {
     try {
       const { company, role, interviewerName, interviewHighlights, offer } = req.body
-      if (!company || !role) return res.status(400).json({ error: 'company and role required' })
+      if (!validateString(company, 200) || !validateString(role, 200)) {
+        return res.status(400).json({ error: 'company and role required (max 200 characters)' })
+      }
+      if (!validateString(interviewerName, 200, false) || !validateString(interviewHighlights, 2000, false) || !validateString(offer, 1000, false)) {
+        return res.status(400).json({ error: 'Invalid inputs' })
+      }
       res.json(await generateThankYou({ company, role, interviewerName, interviewHighlights, offer }))
     } catch (err) { console.error('Thank you note error:', err); res.status(500).json({ error: 'Failed to generate thank you note' }) }
   })
@@ -190,7 +276,10 @@ app.post('/api/ats/score', rateLimit(60000, 10), requireAuth, async (req, res) =
   app.post('/api/skills/trending', rateLimit(60000, 10), requireAuth, async (req, res) => {
     try {
       const { role, currentSkills } = req.body
-      if (!role) return res.status(400).json({ error: 'role required' })
+      if (!validateString(role, 200)) return res.status(400).json({ error: 'role required (max 200 characters)' })
+      if (!validateStringArray(currentSkills, 50, 100, false)) {
+        return res.status(400).json({ error: 'Invalid currentSkills' })
+      }
       res.json(await getSkillsTrending({ role, currentSkills }))
     } catch (err) { console.error('Skills trending error:', err); res.status(500).json({ error: 'Failed to get trending skills' }) }
   })
@@ -207,7 +296,12 @@ app.post('/api/ats/score', rateLimit(60000, 10), requireAuth, async (req, res) =
   app.post('/api/outreach/templates', rateLimit(60000, 10), requireAuth, async (req, res) => {
     try {
       const { type, contact, company, role, context } = req.body
-      if (!type || !company) return res.status(400).json({ error: 'type and company required' })
+      if (!validateString(type, 100) || !validateString(company, 200)) {
+        return res.status(400).json({ error: 'type (max 100) and company (max 200) required' })
+      }
+      if (!validateString(contact, 200, false) || !validateString(role, 200, false) || !validateString(context, 2000, false)) {
+        return res.status(400).json({ error: 'Invalid inputs' })
+      }
       res.json(await generateOutreachTemplates({ type, contact, company, role, context }))
     } catch (err) { console.error('Outreach templates error:', err); res.status(500).json({ error: 'Failed to generate templates' }) }
   })
