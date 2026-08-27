@@ -1,15 +1,8 @@
 import { cacheInvalidate } from '../lib/cache.js'
+import { sanitizeString, sanitizeArray } from '../lib/sanitize.js'
 
 const VALID_STATUSES = ['saved', 'applied', 'assessment', 'interview', 'offer', 'rejected', 'withdrawn']
 
-function sanitizeString(str, maxLen = 500) {
-  if (typeof str !== 'string') return ''
-  return str.trim().substring(0, maxLen)
-}
-function sanitizeArray(arr, maxItems = 20) {
-  if (!Array.isArray(arr)) return []
-  return arr.filter(x => typeof x === 'string').map(x => x.trim().substring(0, 100)).slice(0, maxItems)
-}
 
 export default function applicationRoutes(app, { supabase, rateLimit, requireAuth }) {
   app.get('/api/applications', rateLimit(60000, 60), requireAuth, async (req, res) => {
@@ -103,7 +96,20 @@ export default function applicationRoutes(app, { supabase, rateLimit, requireAut
       // - bookmarks
       // - score_history
       const { error: authError } = await supabase.auth.admin.deleteUser(user_id)
-      if (authError) throw authError
+      if (authError) {
+        console.error('Account deletion - Supabase auth error:', authError)
+        return res.status(400).json({ error: authError.message || 'Failed to delete auth user.' })
+      }
+
+      // Explicit database cleanup safety net
+      try {
+        await supabase.from('profiles').delete().eq('user_id', user_id)
+        await supabase.from('applications').delete().eq('user_id', user_id)
+        await supabase.from('bookmarks').delete().eq('user_id', user_id)
+        await supabase.from('score_history').delete().eq('user_id', user_id)
+      } catch (dbErr) {
+        console.warn('Backup database deletion cleanup warning:', dbErr)
+      }
 
       cacheInvalidate(`readiness:${user_id}`)
       cacheInvalidate(`opportunity:${user_id}`)
@@ -111,6 +117,9 @@ export default function applicationRoutes(app, { supabase, rateLimit, requireAut
       cacheInvalidate(`actions:${user_id}`)
       cacheInvalidate(`apps:${user_id}`)
       res.json({ ok: true, message: 'All your data and account has been deleted.' })
-    } catch (e) { res.status(500).json({ error: 'Internal server error' }) }
+    } catch (e) {
+      console.error('Account deletion unhandled error:', e)
+      res.status(500).json({ error: e.message || 'Internal server error' })
+    }
   })
 }

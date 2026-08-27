@@ -55,6 +55,7 @@ create table if not exists applications (
   job_title text,
   company text,
   location text,
+  url text,
   salary_min numeric default 0,
   salary_max numeric default 0,
   salary_currency text default 'LPA',
@@ -140,6 +141,7 @@ alter table jobs add column if not exists salary_currency text default 'LPA';
 alter table applications add column if not exists job_title text;
 alter table applications add column if not exists company text;
 alter table applications add column if not exists location text;
+alter table applications add column if not exists url text;
 alter table applications add column if not exists salary_min numeric default 0;
 alter table applications add column if not exists salary_max numeric default 0;
 alter table applications add column if not exists salary_currency text default 'LPA';
@@ -180,6 +182,9 @@ create policy "Users can view own bookmarks" on bookmarks for select using (auth
 drop policy if exists "Users can insert own bookmarks" on bookmarks;
 create policy "Users can insert own bookmarks" on bookmarks for insert with check (auth.uid() = user_id);
 
+drop policy if exists "Users can update own bookmarks" on bookmarks;
+create policy "Users can update own bookmarks" on bookmarks for update using (auth.uid() = user_id);
+
 drop policy if exists "Users can delete own bookmarks" on bookmarks;
 create policy "Users can delete own bookmarks" on bookmarks for delete using (auth.uid() = user_id);
 
@@ -191,6 +196,9 @@ create policy "Users can view own score history" on score_history for select usi
 drop policy if exists "Users can insert own score history" on score_history;
 create policy "Users can insert own score history" on score_history for insert with check (auth.uid() = user_id);
 
+drop policy if exists "Users can delete own score history" on score_history;
+create policy "Users can delete own score history" on score_history for delete using (auth.uid() = user_id);
+
 -- Rate Limits table (for database-backed rate limiting)
 create table if not exists rate_limits (
   key text primary key,
@@ -201,6 +209,10 @@ create table if not exists rate_limits (
 -- Enable RLS for rate_limits (only accessible via service role by default)
 alter table rate_limits enable row level security;
 
+create index if not exists idx_profiles_user on profiles(user_id);
+create index if not exists idx_jobs_verified on jobs(last_verified_at);
+create index if not exists idx_applications_user on applications(user_id);
+create index if not exists idx_applications_status on applications(user_id, status);
 create index if not exists idx_bookmarks_user on bookmarks(user_id);
 create index if not exists idx_score_history_user on score_history(user_id);
 create index if not exists idx_score_history_recorded on score_history(recorded_at);

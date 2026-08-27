@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { C, font, css } from '../lib/theme'
-import { apiFetch } from '../lib/api'
+import { apiFetch, safeUrl } from '../lib/api'
 import FitDial from '../components/FitDial'
 import { SkeletonDashboard } from '../components/Skeleton'
+
 
 const TN_CITIES = ['chennai','coimbatore','madurai','trichy','salem','tirunelveli','erode','vellore','hosur','namakkal','karur','chengalpattu']
 const SOUTH_CITIES = ['bangalore','bengaluru','mysore','kochi','thiruvananthapuram','trivandrum','hyderabad','visakhapatnam','vijayawada','secunderabad','warangal','mangalore','hubli']
@@ -30,7 +31,7 @@ function JobRow({ job }) {
       <div style={{ flexShrink: 0 }}><FitDial score={job.fit.score} size={38} showDisclaimer={false} showLabel={false} variant="default" /></div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 12, fontWeight: 600, color: '#0F172A', ...css.truncate, marginBottom: 1 }}>
-          {job.url ? <a href={job.url} target="_blank" rel="noopener noreferrer" style={{ color: '#0F172A', textDecoration: 'none', transition: 'color 150ms' }}
+          {job.url ? <a href={safeUrl(job.url)} target="_blank" rel="noopener noreferrer" style={{ color: '#0F172A', textDecoration: 'none', transition: 'color 150ms' }}
             onMouseEnter={e => e.target.style.color = '#2563EB'}
             onMouseLeave={e => e.target.style.color = '#0F172A'}>{job.title}</a> : job.title}
         </div>
@@ -326,7 +327,7 @@ export default function Dashboard({ user }) {
               <span style={{ fontSize: 11, color: C.ink, fontWeight: 500 }}>{job.title}</span>
               <span style={{ fontSize: 10, color: C.muted }}>at</span>
               <span style={{ fontSize: 11, fontWeight: 600, color: C.ink }}>{job.company}</span>
-              {job.url && <a href={job.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 10, color: C.teal, textDecoration: 'none', marginLeft: 'auto' }}>View →</a>}
+              {job.url && <a href={safeUrl(job.url)} target="_blank" rel="noopener noreferrer" style={{ fontSize: 10, color: C.teal, textDecoration: 'none', marginLeft: 'auto' }}>View →</a>}
             </div>
           ))}
           <Link to="/jobs" style={{ display: 'inline-block', marginTop: 8, fontSize: 11, fontWeight: 600, color: C.amber, textDecoration: 'none' }}>Browse all jobs →</Link>

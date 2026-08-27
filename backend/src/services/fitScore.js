@@ -1,6 +1,7 @@
 // Full 6-factor fit score calculation
-// Weights are configurable
+import { skillsMatchScore, skillsMatch } from '../lib/skillMatch.js'
 
+// Weights are configurable
 const WEIGHTS = {
   required_skills: 0.40,
   experience_match: 0.20,
@@ -10,57 +11,14 @@ const WEIGHTS = {
   education_match: 0.05,
 }
 
-// Skill similarity - partial credit for closely related skills
-const SKILL_ALIASES = {
-  'javascript': ['js', 'ecmascript', 'es6', 'es2015'],
-  'typescript': ['ts'],
-  'react': ['reactjs', 'react.js'],
-  'node.js': ['nodejs', 'node'],
-  'vue': ['vuejs', 'vue.js'],
-  'angular': ['angularjs', 'angular.js'],
-  'python': ['py'],
-  'postgresql': ['postgres', 'psql'],
-  'mongodb': ['mongo'],
-  'kubernetes': ['k8s'],
-  'terraform': ['tf'],
-  'machine learning': ['ml'],
-  'deep learning': ['dl'],
-  'artificial intelligence': ['ai'],
-  'ci/cd': ['ci cd', 'cicd', 'continuous integration', 'continuous deployment'],
-  'rest api': ['rest', 'restful', 'rest apis'],
-  'graphql': ['gql'],
-  'css': ['css3'],
-  'html': ['html5'],
-  'figma': ['figma'],
-}
-
 function normalizeSkill(skill) {
   return skill.toLowerCase().trim()
 }
 
-function skillsMatch(userSkill, jobSkill) {
-  const u = normalizeSkill(userSkill)
-  const j = normalizeSkill(jobSkill)
-  
-  // Exact match
-  if (u === j) return 1.0
-  
-  // One contains the other
-  if (u.includes(j) || j.includes(u)) return 0.9
-  
-  // Check aliases
-  for (const [key, aliases] of Object.entries(SKILL_ALIASES)) {
-    const allVariants = [key, ...aliases]
-    if (allVariants.includes(u) && allVariants.includes(j)) return 0.9
-  }
-  
-  // Partial match (e.g., "react hooks" matches "react")
-  const uWords = u.split(/\s+/)
-  const jWords = j.split(/\s+/)
-  const commonWords = uWords.filter(w => jWords.includes(w))
-  if (commonWords.length > 0) return 0.6
-  
-  return 0
+// Adapter: the shared lib returns 0-1, fitScore.js expects score objects
+function skillsMatchWithScore(userSkill, jobSkill) {
+  const score = skillsMatchScore(userSkill, jobSkill)
+  return score
 }
 
 export function calculateFitScore(job, profile) {

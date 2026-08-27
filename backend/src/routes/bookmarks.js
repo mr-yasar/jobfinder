@@ -1,14 +1,7 @@
 import { calculateReadinessScore, calculateOpportunityScore } from '../services/scoring.js'
 import { cacheGet, cacheSet, cacheInvalidate, TTL } from '../lib/cache.js'
+import { sanitizeString, sanitizeArray } from '../lib/sanitize.js'
 
-function sanitizeString(str, maxLen = 500) {
-  if (typeof str !== 'string') return ''
-  return str.trim().substring(0, maxLen)
-}
-function sanitizeArray(arr, maxItems = 20) {
-  if (!Array.isArray(arr)) return []
-  return arr.filter(x => typeof x === 'string').map(x => x.trim().substring(0, 100)).slice(0, maxItems)
-}
 
 export default function bookmarkRoutes(app, { supabase, rateLimit, requireAuth }) {
   app.get('/api/bookmarks', requireAuth, async (req, res) => {

@@ -1,11 +1,4 @@
-function skillsMatch(userSkill, jobSkill) {
-  if (userSkill === jobSkill) return true
-  if (userSkill.includes(jobSkill) || jobSkill.includes(userSkill)) return true
-  const aliases = { js: 'javascript', ts: 'typescript', py: 'python', rb: 'ruby', k8s: 'kubernetes', reactjs: 'react', vuejs: 'vue', angularjs: 'angular', nodejs: 'node', postgresql: 'postgres', mongo: 'mongodb', ml: 'machine learning', ai: 'artificial intelligence', dl: 'deep learning', ds: 'data science', devops: 'development operations' }
-  const expanded = aliases[userSkill] || aliases[jobSkill]
-  if (expanded && (userSkill.includes(expanded) || jobSkill.includes(expanded) || expanded.includes(userSkill) || expanded.includes(jobSkill))) return true
-  return false
-}
+import { skillsMatch } from '../lib/skillMatch.js'
 
 export default function exportRoutes(app, { supabase, rateLimit, requireAuth }) {
   app.get('/api/export', rateLimit(60000, 10), requireAuth, async (req, res) => {

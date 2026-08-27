@@ -30,3 +30,13 @@ export async function apiFetchRaw(url, opts = {}) {
   }
   return fetch(url, { ...opts, headers })
 }
+
+export function safeUrl(url) {
+  if (!url || typeof url !== 'string') return '#'
+  try {
+    const parsed = new URL(url)
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return url
+  } catch {}
+  return '#'
+}
+

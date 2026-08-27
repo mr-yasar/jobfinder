@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import { apiFetchRaw } from '../lib/api'
 
 export default function ResumeUpload({ onParsed, onFallback }) {
   const [file, setFile] = useState(null)
@@ -17,7 +18,7 @@ export default function ResumeUpload({ onParsed, onFallback }) {
     setUploading(true); setError('')
     const fd = new FormData(); fd.append('resume', file)
     try {
-      const res = await fetch('/api/resume/parse', { method: 'POST', body: fd })
+      const res = await apiFetchRaw('/api/resume/parse', { method: 'POST', body: fd })
       const data = await res.json()
       if (!res.ok) { setError(data.error); if (data.fallback) onFallback(); return }
       onParsed(data.profile)

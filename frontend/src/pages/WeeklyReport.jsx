@@ -10,16 +10,15 @@ export default function WeeklyReport() {
   const { canCall, call, secondsLeft } = useRateLimit(30000)
 
   useEffect(() => {
-    loadReportSilently()
+    // Fetch once on mount — no rate-limit gate on initial load
+    ;(async () => {
+      try {
+        const data = await apiFetch('/api/weekly/report')
+        setReport(data)
+      } catch {}
+      setLoading(false)
+    })()
   }, [])
-
-  const loadReportSilently = async () => {
-    try {
-      const data = await apiFetch('/api/weekly/report')
-      setReport(data)
-    } catch {}
-    setLoading(false)
-  }
 
   const loadReport = () => {
     call(async () => {

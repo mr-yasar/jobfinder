@@ -90,10 +90,12 @@ export async function calculateOpportunityScore(userId) {
 
   if (!profile) return null
 
-  // Get relevant jobs
+  // Get relevant jobs (capped at 500 recent jobs for performance)
   const { data: jobs } = await supabase
     .from('jobs')
     .select('*')
+    .order('created_at', { ascending: false })
+    .limit(500)
 
   if (!jobs || jobs.length === 0) {
     return {

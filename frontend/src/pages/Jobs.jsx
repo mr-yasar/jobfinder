@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { C, font, css } from '../lib/theme'
-import { apiFetch } from '../lib/api'
+import { apiFetch, safeUrl } from '../lib/api'
+
 import FitDial from '../components/FitDial'
 import AutocompleteInput from '../components/AutocompleteInput'
 import { SkeletonDashboard } from '../components/Skeleton'
@@ -102,7 +103,7 @@ function JobRow({ job, expandedJob, setExpandedJob, bookmarks, bookmarking, togg
         <div><FitDial score={fit.score} size={42} showDisclaimer={false} showLabel={false} variant="default" /></div>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 12, fontWeight: 600, color: '#0F172A', ...css.truncate }}>
-            {job.url ? <a href={job.url} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} style={{ color: '#0F172A', textDecoration: 'none', transition: 'color 150ms' }}
+            {job.url ? <a href={safeUrl(job.url)} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} style={{ color: '#0F172A', textDecoration: 'none', transition: 'color 150ms' }}
               onMouseEnter={e => e.target.style.color = '#2563EB'}
               onMouseLeave={e => e.target.style.color = '#0F172A'}>{job.title}</a> : job.title}
           </div>
@@ -156,7 +157,7 @@ function JobRow({ job, expandedJob, setExpandedJob, bookmarks, bookmarking, togg
                 style={{ fontSize: 11, padding: '5px 10px', opacity: savingJob === job.id ? 0.5 : 1 }}>
                 {savingJob === job.id ? 'Saving...' : 'Save to Tracker'}
               </button>
-              {job.url && <a href={job.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, fontWeight: 600, color: '#2563EB', textDecoration: 'none', transition: 'color 150ms' }}
+              {job.url && <a href={safeUrl(job.url)} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, fontWeight: 600, color: '#2563EB', textDecoration: 'none', transition: 'color 150ms' }}
                 onMouseEnter={e => e.target.style.color = '#1D4ED8'}
                 onMouseLeave={e => e.target.style.color = '#2563EB'}>View posting →</a>}
             </div>

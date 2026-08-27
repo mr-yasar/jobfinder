@@ -40,10 +40,11 @@ export default function aiRoutes(app, { supabase, rateLimit, requireAuth }) {
       const { message } = req.body
       if (!validateString(message, 5000)) return res.status(400).json({ error: 'message required (max 5,000 characters)' })
       const { data: profile } = await supabase.from('profiles').select('*').eq('user_id', req.user.id).single()
-      const context = profile ? `User profile: Target role: ${profile.target_role || 'not set'}, Skills: ${(profile.skills || []).join(', ')}, Experience: ${profile.experience_level || 'not set'}, Location: ${profile.location || 'not set'}` : 'User has no profile set up yet.'
-      const prompt = `You are JobFit AI's career assistant. Help job seekers with resume review, interview prep, career advice, skill recommendations, and job search strategy. Be concise and actionable.\n\n${context}\n\nUser question: ${message}`
+      const systemInstruction = `You are JobFit AI's career assistant. Help job seekers with resume review, interview prep, career advice, skill recommendations, and job search strategy. Be concise and actionable.
+
+User profile context: Target role: ${profile?.target_role || 'not set'}, Skills: ${(profile?.skills || []).join(', ') || 'none listed'}, Experience: ${profile?.experience_level || 'not set'}, Location: ${profile?.location || 'not set'}`
       const { generateWithGroq } = await import('../services/groqFallback.js')
-      let reply = await generateWithGroq(prompt, null, { maxTokens: 1024 })
+      let reply = await generateWithGroq(message, systemInstruction, { maxTokens: 1024 })
       if (!reply) reply = `I can help with career guidance! Ask about resume review, interview prep, skill gaps, career paths, salary negotiation, or cover letters.`
       res.json({ reply })
     } catch (err) { console.error('Career assistant error:', err); res.status(500).json({ error: 'Failed to generate response' }) }
@@ -193,6 +194,7 @@ export default function aiRoutes(app, { supabase, rateLimit, requireAuth }) {
   app.get('/api/company/search', rateLimit(60000, 30), requireAuth, async (req, res) => {
     try {
       const q = req.query.q || ''
+      if (typeof q === 'string' && q.length > 100) return res.status(400).json({ error: 'Query string too long (max 100 characters)' })
       const hardcoded = searchCompanies(q)
       let dbCompanies = []
       if (q.length >= 2) {

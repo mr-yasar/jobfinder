@@ -59,4 +59,11 @@ test('Backend Integration Tests', async (t) => {
     })
     assert.strictEqual(res.status, 401)
   })
+
+  await t.test('POST /api/resume/parse without token should fail with 401', async () => {
+    const res = await fetch(`${baseUrl}/api/resume/parse`, {
+      method: 'POST'
+    })
+    assert.strictEqual(res.status, 401)
+  })
 })

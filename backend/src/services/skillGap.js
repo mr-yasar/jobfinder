@@ -1,13 +1,6 @@
 import { supabase } from '../lib/supabase.js'
-
-function skillsMatch(userSkill, jobSkill) {
-  if (userSkill === jobSkill) return true
-  if (userSkill.includes(jobSkill) || jobSkill.includes(userSkill)) return true
-  const aliases = { js: 'javascript', ts: 'typescript', py: 'python', rb: 'ruby', k8s: 'kubernetes', reactjs: 'react', vuejs: 'vue', angularjs: 'angular', nodejs: 'node', postgresql: 'postgres', mongo: 'mongodb', ml: 'machine learning', ai: 'artificial intelligence', dl: 'deep learning', ds: 'data science', devops: 'development operations' }
-  const expanded = aliases[userSkill] || aliases[jobSkill]
-  if (expanded && (userSkill.includes(expanded) || jobSkill.includes(expanded) || expanded.includes(userSkill) || expanded.includes(jobSkill))) return true
-  return false
-}
+import { skillsMatch } from '../lib/skillMatch.js'
+import { calculateReadinessScore } from './scoring.js'
 
 // Analyze skill gaps across all jobs
 export async function analyzeSkillGaps(userId) {
@@ -98,11 +91,11 @@ export async function generateNextActions(userId) {
   const userSkills = (profile.skills || [])
   const projects = profile.projects || []
 
-  // Fetch readiness score inline for prioritization
+  // Fetch readiness score for prioritization using the scoring service
   let readinessScore = 50
   try {
-    const { data: readinessResult } = await supabase.rpc('calculate_readiness_score', { p_user_id: userId }).maybeSingle?.() || { data: null }
-    if (readinessResult && typeof readinessResult === 'object') readinessScore = readinessResult.score || 50
+    const readinessResult = await calculateReadinessScore(userId)
+    if (readinessResult && typeof readinessResult.score === 'number') readinessScore = readinessResult.score
   } catch {
     // Fallback: compute a rough readiness estimate
     const skillCount = userSkills.length

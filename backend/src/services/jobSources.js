@@ -253,7 +253,8 @@ import { generateMNCJobs } from './indianMNCs.js'
 // Fetch from Arbeitnow (Indian job board)
 export async function fetchArbeitnowJobs() {
   try {
-    const response = await fetch(ARBEITNOW_API)
+    const ctrl = new AbortController(); setTimeout(() => ctrl.abort(), 8000)
+    const response = await fetch(ARBEITNOW_API, { signal: ctrl.signal })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     const data = await response.json()
     if (!data.data || !Array.isArray(data.data)) return []
@@ -278,7 +279,8 @@ export async function fetchArbeitnowJobs() {
 // Fetch from RemoteOK
 export async function fetchRemoteOKJobs() {
   try {
-    const response = await fetch(REMOTEOK_API)
+    const ctrl = new AbortController(); setTimeout(() => ctrl.abort(), 8000)
+    const response = await fetch(REMOTEOK_API, { signal: ctrl.signal })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     const data = await response.json()
     if (!Array.isArray(data)) return []
@@ -303,10 +305,13 @@ export async function fetchRemoteOKJobs() {
 // Fetch from Adzuna
 export async function fetchAdzunaJobs(country = 'us', page = 1) {
   const apiKey = process.env.ADZUNA_API_KEY
+  const appId = process.env.ADZUNA_APP_ID || 'jobfit'
   if (!apiKey) return []
   try {
+    const ctrl = new AbortController(); setTimeout(() => ctrl.abort(), 8000)
     const response = await fetch(
-      `${ADZUNA_API_BASE}/${country}/search/${page}?app_id=jobfit&app_key=${apiKey}&results_per_page=50&content-type=application/json`
+      `${ADZUNA_API_BASE}/${country}/search/${page}?app_id=${appId}&app_key=${apiKey}&results_per_page=50&content-type=application/json`,
+      { signal: ctrl.signal }
     )
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     const data = await response.json()

@@ -1,13 +1,6 @@
 import { cacheInvalidate } from '../lib/cache.js'
+import { sanitizeString, sanitizeArray } from '../lib/sanitize.js'
 
-function sanitizeString(str, maxLen = 500) {
-  if (typeof str !== 'string') return ''
-  return str.trim().substring(0, maxLen)
-}
-function sanitizeArray(arr, maxItems = 20) {
-  if (!Array.isArray(arr)) return []
-  return arr.filter(x => typeof x === 'string').map(x => x.trim().substring(0, 100)).slice(0, maxItems)
-}
 
 export default function profileRoutes(app, { supabase, rateLimit, requireAuth }) {
   app.get('/api/profile', rateLimit(60000, 30), requireAuth, async (req, res) => {

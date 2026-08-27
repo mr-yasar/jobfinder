@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { C, font, css } from '../lib/theme'
-import { apiFetch } from '../lib/api'
+import { apiFetch, safeUrl } from '../lib/api'
+
 
 const STATUSES = [
   { key: 'saved', label: 'Saved', color: '#6B7280', bg: '#F3F4F6' },
@@ -254,7 +255,7 @@ export default function Tracker({ user }) {
               <div key={app.id} style={{ display: 'grid', gridTemplateColumns: '1fr 130px 100px 120px 80px 90px', gap: 0, padding: '10px 16px', borderBottom: `1px solid ${C.borderLight}`, alignItems: 'center' }}>
                 <div>
                   <div style={{ fontSize: 12, fontWeight: 600, color: C.ink, ...css.truncate }}>
-                    {app.url ? <a href={app.url} target="_blank" rel="noopener noreferrer" style={{ color: C.ink, textDecoration: 'none' }}>{app.job_title}</a> : app.job_title}
+                    {app.url ? <a href={safeUrl(app.url)} target="_blank" rel="noopener noreferrer" style={{ color: C.ink, textDecoration: 'none' }}>{app.job_title}</a> : app.job_title}
                   </div>
                   {app.location && <div style={{ fontSize: 10, color: C.subtle, marginTop: 2 }}>{app.location}</div>}
                 </div>
